@@ -1,0 +1,66 @@
+# Solivra
+
+SvelteKit 3 template for Cloudflare Workers. The home page and navigation run with local bindings and without a populated database or credentials.
+
+## Get started
+
+```sh
+bun install
+bun run dev
+bun run check
+bun run lint
+bun run build
+bun run preview
+```
+
+Open `http://localhost:5173` for development or `http://localhost:4173` for a Worker preview after building. Use `bun run dev:local` to simulate all bindings even when some bindings are configured for remote access.
+
+Run `bun run test:unit` for Vitest, `bun run test:unit --project server` for Node-only tests, and `bun run test:e2e` for Playwright. Install Chromium with `bun run test:e2e:install` for Vitest component tests and Playwright. `bun test` invokes Bun's own runner, so use `bun run test` to run both configured suites. Playwright starts a local Worker preview with auth disabled.
+
+## Cloudflare bindings
+
+| Binding | Use                                       | Configure before deployment                                                                        |
+| ------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `DB`    | D1 for Better Auth and application tables | Replace the example database UUID and set the database name.                                       |
+| `FILES` | R2 object storage                         | Set your bucket name. Add `"jurisdiction": "eu"` if the bucket was created in the EU jurisdiction. |
+| `EMAIL` | Transactional Email Sending               | Onboard the sending domain and use an address on that domain for `EMAIL_FROM_ADDRESS`.             |
+
+Vite allows remote bindings in normal development. To connect a binding, configure its real resource and enable `remote: true` on that binding. D1 uses `preview_database_id` for remote development. Email preview and `dev:local` use local bindings.
+
+Keep deployed nonsecret values in Wrangler's `vars`. List the secret names needed by the enabled features in `secrets.required` and set their values through Wrangler or the Cloudflare dashboard. Wrangler preview reads local values from `.dev.vars` or `.env` and exposes only names declared in those config sections. Vite development also reads `.env` directly. Runtime environment validators live in `src/env.ts`. Run `bun run gen` after changing bindings, vars or required secret names.
+
+## Passwordless authentication
+
+1. Copy `.env.example` to `.env` for local work. For a deployed Worker, set nonsecret values as Worker variables and secrets through Wrangler or the Cloudflare dashboard.
+2. Run `bun run auth:schema` when you change the auth options or plugins. It regenerates the SQLite table definitions in `auth.generated.ts`. Relations live in `auth.schema.ts`, and the runtime uses the Drizzle V2 adapter for Drizzle ORM and Kit 1.0 RC. The generator runs without application secrets or a D1 binding.
+3. When you are ready to initialize D1, run `bun run db:generate` and apply the generated SQL with `bun run db:migrate:local` for local D1, `bun run db:migrate:dev` for `preview_database_id`, or `bun run db:migrate:prod` for `database_id`. The template ships with schema files and starts with an empty database.
+4. Set `ORIGIN` to the canonical origin without a trailing slash, `BETTER_AUTH_SECRET` to a high-entropy secret of at least 32 characters, and `EMAIL_FROM_ADDRESS` to your sender. Set `AUTH_ENABLED=true` to enable `/account` and `/api/auth/*`. Use HTTPS for passkeys outside `http://localhost`.
+5. To add Google sign-in, set both Google credentials and register `<ORIGIN>/api/auth/callback/google` as a redirect URI in Google Cloud. Signed-in users can add a passkey on `/account`.
+
+The server hooks run request logging, Paraglide, and Better Auth in that order. Server loads and actions can use the typed `locals.auth`, `locals.session`, and `locals.user`. The auth instance is available when auth is enabled. Session lookup requires a session cookie.
+
+Magic links expire after ten minutes, are stored as hashes, and can be used once. Local Wrangler simulates email delivery. Use addresses you control in simulation because the local email inspector may show the message body. Run `bun run email:preview` and open `http://localhost:3100` to preview the template with example data.
+
+### Turnstile
+
+Set `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` together to protect magic-link requests. The widget must allow the canonical origin’s hostname. The backend checks the returned hostname and `magic_link` action. For other forms, reuse the component in `src/lib/components/auth/Turnstile.svelte` and call `verifyTurnstile` server-side with the form’s action and expected hostname.
+
+## Logging
+
+Pino writes structured request logs with the route ID, method, status and duration. Use `PUBLIC_LOG_LEVEL` to set the threshold and `PUBLIC_LOG_PRETTY=true` to format logs in Vite development. Wrangler configures Workers Logs and Traces separately.
+
+## Web Push
+
+Generate keys with `bun run push:keys` and configure `PUBLIC_VAPID_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. The service worker displays push notifications and opens same-origin paths. Applications can use the server-only `sendWebPush` helper with a stored browser subscription and handle the returned HTTP status. Add subscription registration and persistence when the app needs them.
+
+## Language and PWA
+
+Paraglide uses the saved locale cookie first, then browser local storage where available, then the visitor's language preference. Romanian is the fallback and English is the alternative. The header language buttons persist the choice across visits.
+
+The production build includes a manifest, install icons, and a service worker. It precaches static assets and shows a bilingual offline page when a full-page navigation cannot reach the server. Account pages and API responses are fetched from the network.
+
+## Project tools
+
+Codex and VS Code have project-scoped Svelte, Serena, and GitNexus MCP configuration. Serena uses the checked-in project settings. Run `bunx gitnexus@latest analyze --index-only` from Solivra to initialize its local index when you need graph queries.
+
+The project includes skills for Svelte and shadcn, Cloudflare and Turnstile, Better Auth, Oxc and GitNexus in `.agents/skills`. Use `bunx skills list` to inspect them or `bunx skills update --project` to update them from their upstream sources.

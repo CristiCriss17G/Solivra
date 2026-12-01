@@ -1,0 +1,11 @@
+{
+	"servers": {
+		"svelte": { "type": "stdio", "command": "bunx", "args": ["-y", "@sveltejs/mcp"] },
+		"serena": {
+			"type": "stdio",
+			"command": "serena",
+			"args": ["start-mcp-server", "--context=vscode", "--project", "${workspaceFolder}"]
+		},
+		"gitnexus": { "type": "stdio", "command": "bunx", "args": ["-y", "gitnexus@latest", "mcp"] }
+	}
+}

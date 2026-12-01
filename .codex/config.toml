@@ -1,0 +1,11 @@
+[mcp_servers.svelte]
+command = "bunx"
+args = ["-y", "@sveltejs/mcp"]
+
+[mcp_servers.serena]
+command = "serena"
+args = ["start-mcp-server", "--context=codex", "--project-from-cwd"]
+
+[mcp_servers.gitnexus]
+command = "bunx"
+args = ["-y", "gitnexus@latest", "mcp"]

@@ -1,0 +1,19 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"rewriteRelativeImportExtensions": true,
+		"checkJs": false,
+		"sourceMap": true,
+		"types": ["$app/types", "./worker-configuration.d.ts", "node"]
+	},
+	"include": [
+		"src",
+		"vite.config.ts",
+		"playwright.config.ts",
+		"drizzle.config.ts",
+		"e2e",
+		"scripts"
+	],
+	"exclude": ["src/lib/paraglide/**/*.js", "src/service-worker"]
+}

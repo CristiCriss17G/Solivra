@@ -1,0 +1,55 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "solivra",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["global_fetch_strictly_public", "nodejs_als", "nodejs_compat"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare/client",
+		"html_handling": "none"
+	},
+	"workers_dev": true,
+	"preview_urls": true,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1,
+			"invocation_logs": false,
+			"persist": true
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1,
+			"persist": true
+		}
+	},
+	"vars": {
+		"AUTH_ENABLED": "false",
+		"PUBLIC_LOG_LEVEL": "info",
+		"PUBLIC_LOG_PRETTY": "false"
+		// Once configured, declare ORIGIN, EMAIL_FROM_ADDRESS, GOOGLE_CLIENT_ID,
+		// PUBLIC_TURNSTILE_SITE_KEY, PUBLIC_VAPID_KEY and VAPID_SUBJECT here.
+	},
+	"secrets": {
+		// Add the names required by your enabled features: BETTER_AUTH_SECRET,
+		// GOOGLE_CLIENT_SECRET, TURNSTILE_SECRET and VAPID_PRIVATE_KEY.
+		"required": []
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "solivra",
+			// Example ID for local development. Replace with your own D1 database ID before deployment.
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			// Set this to a separate remote development database before using db:migrate:dev.
+			"preview_database_id": "00000000-0000-0000-0000-000000000001",
+			// "remote": true,
+			"migrations_dir": "drizzle",
+			"migrations_pattern": "drizzle/*/migration.sql"
+		}
+	],
+	"r2_buckets": [{ "binding": "FILES", "bucket_name": "solivra-files" }],
+	"send_email": [{ "name": "EMAIL" }]
+}
