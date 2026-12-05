@@ -11,6 +11,10 @@ const optionalOrigin = z
 	.optional();
 
 export const variables = defineEnvVars({
+	ANAF_CLIENT_ID: { schema: optionalString },
+	ANAF_CLIENT_SECRET: { schema: optionalString },
+	ANAF_REDIRECT_URI: { schema: z.url({ protocol: /^https$/ }).optional() },
+	ANAF_TOKEN_ENCRYPTION_KEY: { schema: z.base64url().length(43).optional() },
 	AUTH_ENABLED: {
 		description: 'Enable the passwordless auth routes after preparing D1 and the email sender.',
 		schema: z.stringbool({ falsy: ['false'], truthy: ['true'] }).default(false)

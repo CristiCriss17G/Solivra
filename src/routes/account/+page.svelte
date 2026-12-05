@@ -12,7 +12,9 @@
 
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	import AnafConnection from './AnafConnection.svelte';
+
+	let { data, form }: PageProps = $props();
 	let email = $state('');
 	let token = $state('');
 	let widget = $state<ReturnType<typeof Turnstile>>();
@@ -148,3 +150,6 @@
 		</Card.Content>
 	{/if}
 </Card.Root>
+{#if data.user}
+	<AnafConnection connection={data.anaf} result={form?.anafResult} />
+{/if}

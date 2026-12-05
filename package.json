@@ -17,6 +17,7 @@
 		"db:migrate:local": "wrangler d1 migrations apply DB --config wrangler.jsonc --local",
 		"db:migrate:prod": "wrangler d1 migrations apply DB --config wrangler.jsonc --remote",
 		"dev": "vite dev",
+		"dev:anaf": "vite dev --mode anaf-dev",
 		"dev:local": "vite dev --mode local-dev",
 		"email:preview": "vite --mode email-preview",
 		"format": "oxfmt",

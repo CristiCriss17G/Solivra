@@ -41,6 +41,17 @@ The server hooks run request logging, Paraglide, and Better Auth in that order. 
 
 Magic links expire after ten minutes, are stored as hashes, and can be used once. Local Wrangler simulates email delivery. Use addresses you control in simulation because the local email inspector may show the message body. Run `bun run email:preview` and open `http://localhost:3100` to preview the template with example data.
 
+### ANAF OAuth and RO e-Factura
+
+Register a development OAuth client in the ANAF **Profil Oauth** portal with **E-Factura** selected and `https://localhost:5173/api/anaf/callback` as the callback. Use a qualified digital certificate enrolled in SPV for a CIF you can access.
+
+1. Enable Solivra authentication as shown above. Set `ORIGIN=https://localhost:5173`, `ANAF_REDIRECT_URI=https://localhost:5173/api/anaf/callback`, `ANAF_CLIENT_ID` and `ANAF_CLIENT_SECRET` in `.env.anaf-dev` to use these settings only in the ANAF development mode.
+2. Generate a dedicated encryption key with `bun -e 'console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url"))'` and set `ANAF_TOKEN_ENCRYPTION_KEY` in the same file. Keep the key stable to retain access to existing connections.
+3. Use a trusted local mkcert CA and run `mkdir -p .certs` followed by `mkcert -cert-file .certs/localhost.pem -key-file .certs/localhost-key.pem localhost`.
+4. Run `bun run db:migrate:local`, then `bun run dev:anaf`. Sign in at `https://localhost:5173/account` and select **Conectează ANAF**. Use **Testează conexiunea**, then **Listează mesajele** with an authorized CIF.
+
+The list fetches the last seven days from the ANAF test environment. Reconnect if the saved authorization expires. Tokens are encrypted in D1 and the test button displays only the outcome of ANAF's token check.
+
 ### Turnstile
 
 Set `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` together to protect magic-link requests. The widget must allow the canonical origin’s hostname. The backend checks the returned hostname and `magic_link` action. For other forms, reuse the component in `src/lib/components/auth/Turnstile.svelte` and call `verifyTurnstile` server-side with the form’s action and expected hostname.

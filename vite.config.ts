@@ -6,12 +6,14 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
 import { paraglideConfig } from './paraglide.config.js';
 
 export default defineConfig(({ mode }) => {
 	const testing = process.env.VITEST === 'true';
+	const anafDev = mode === 'anaf-dev';
 	return {
 		devtools: testing ? false : { apply: 'serve', clientAuth: true },
 		plugins: [
@@ -31,7 +33,7 @@ export default defineConfig(({ mode }) => {
 					? undefined
 					: adapter({
 							platformProxy: {
-								remoteBindings: !['email-preview', 'local-dev', 'test'].includes(mode)
+								remoteBindings: !['anaf-dev', 'email-preview', 'local-dev', 'test'].includes(mode)
 							}
 						}),
 				compilerOptions: {
@@ -43,6 +45,17 @@ export default defineConfig(({ mode }) => {
 				version: { pollInterval: 60_000 }
 			})
 		],
+		server: anafDev
+			? {
+					host: 'localhost',
+					https: {
+						cert: readFileSync('.certs/localhost.pem'),
+						key: readFileSync('.certs/localhost-key.pem')
+					},
+					port: 5173,
+					strictPort: true
+				}
+			: undefined,
 		ssr: {
 			// LayerChart ships internal `.svelte` modules that must be transformed by Vite during SSR.
 			noExternal: ['layerchart']
