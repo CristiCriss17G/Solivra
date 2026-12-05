@@ -15,22 +15,18 @@ export const variables = defineEnvVars({
 	ANAF_CLIENT_SECRET: { schema: optionalString },
 	ANAF_REDIRECT_URI: { schema: z.url({ protocol: /^https$/ }).optional() },
 	ANAF_TOKEN_ENCRYPTION_KEY: { schema: z.base64url().length(43).optional() },
-	AUTH_ENABLED: {
-		description: 'Enable the passwordless auth routes after preparing D1 and the email sender.',
-		schema: z.stringbool({ falsy: ['false'], truthy: ['true'] }).default(false)
-	},
 	BETTER_AUTH_SECRET: {
-		description: 'High-entropy signing secret of at least 32 characters. Required with auth.',
+		description: 'Required high-entropy signing secret of at least 32 characters.',
 		schema: z.string().min(32).optional()
 	},
 	EMAIL_FROM_ADDRESS: {
-		description: 'Sender on a verified Cloudflare Email Sending domain. Required with auth.',
+		description: 'Required sender on a verified Cloudflare Email Sending domain.',
 		schema: z.email().optional()
 	},
 	GOOGLE_CLIENT_ID: { schema: optionalString },
 	GOOGLE_CLIENT_SECRET: { schema: optionalString },
 	ORIGIN: {
-		description: 'Canonical app origin. Required with auth and used by OAuth and passkeys.',
+		description: 'Required canonical app origin used by OAuth and passkeys.',
 		schema: optionalOrigin
 	},
 	PUBLIC_LOG_LEVEL: {

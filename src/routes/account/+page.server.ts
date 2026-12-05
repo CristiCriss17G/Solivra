@@ -31,10 +31,9 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 		: ('unconfigured' as const);
 	return {
 		anaf: { callback: callbackStatus.safeParse(url.searchParams.get('anaf')).data, status },
-		enabled: Boolean(auth),
-		google: Boolean(auth?.options.socialProviders?.google),
+		google: Boolean(auth.options.socialProviders?.google),
 		linkError: url.searchParams.has('error'),
-		siteKey: auth ? PUBLIC_TURNSTILE_SITE_KEY : undefined,
+		siteKey: PUBLIC_TURNSTILE_SITE_KEY,
 		user: user ? { email: user.email } : null
 	};
 }

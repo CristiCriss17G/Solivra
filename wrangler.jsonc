@@ -27,17 +27,16 @@
 		}
 	},
 	"vars": {
-		"AUTH_ENABLED": "false",
 		"PUBLIC_LOG_LEVEL": "info",
 		"PUBLIC_LOG_PRETTY": "false"
 		// Once configured, declare ORIGIN, EMAIL_FROM_ADDRESS, GOOGLE_CLIENT_ID,
 		// ANAF_CLIENT_ID, ANAF_REDIRECT_URI, PUBLIC_TURNSTILE_SITE_KEY, PUBLIC_VAPID_KEY and VAPID_SUBJECT here.
 	},
 	"secrets": {
-		// Add the names required by your enabled features: BETTER_AUTH_SECRET,
+		// Add the names required by your enabled features:
 		// ANAF_CLIENT_SECRET, ANAF_TOKEN_ENCRYPTION_KEY, GOOGLE_CLIENT_SECRET,
 		// TURNSTILE_SECRET and VAPID_PRIVATE_KEY.
-		"required": []
+		"required": ["BETTER_AUTH_SECRET"]
 	},
 	"d1_databases": [
 		{
@@ -63,7 +62,8 @@
 	],
 	"send_email": [
 		{
-			"name": "EMAIL"
+			"name": "EMAIL",
+			"remote": true
 		}
 	]
 }

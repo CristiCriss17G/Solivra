@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
 	const anafDev = mode === 'anaf-dev';
 	return {
 		devtools: testing ? false : { apply: 'serve', clientAuth: true },
+		optimizeDeps: {
+			// The initial scan can see a Paraglide facade left by the production build.
+			exclude: ['virtual:paraglide']
+		},
 		plugins: [
 			svelteDevtools(),
 			enhancedImages(),
@@ -45,17 +49,18 @@ export default defineConfig(({ mode }) => {
 				version: { pollInterval: 60_000 }
 			})
 		],
-		server: anafDev
-			? {
-					host: 'localhost',
-					https: {
-						cert: readFileSync('.certs/localhost.pem'),
-						key: readFileSync('.certs/localhost-key.pem')
-					},
-					port: 5173,
-					strictPort: true
-				}
-			: undefined,
+		server: {
+			watch: { ignored: ['**/.wrangler/state/**', '**/.wrangler/tmp/email/**'] },
+			...(anafDev && {
+				host: 'localhost',
+				https: {
+					cert: readFileSync('.certs/localhost.pem'),
+					key: readFileSync('.certs/localhost-key.pem')
+				},
+				port: 5173,
+				strictPort: true
+			})
+		},
 		ssr: {
 			// LayerChart ships internal `.svelte` modules that must be transformed by Vite during SSR.
 			noExternal: ['layerchart']

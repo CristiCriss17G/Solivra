@@ -28,7 +28,7 @@
 	<AppSidebar {accountPage} />
 	<Sidebar.Inset>
 		<header class="flex h-16 items-center gap-3 border-b px-4 sm:px-7">
-			<Sidebar.Trigger label={m.toggle_nav()} />
+			<Sidebar.Trigger aria-label={m.toggle_nav()} />
 			<span class="text-sm font-medium">{accountPage ? m.account() : m.home()}</span>
 			<div class="ms-auto flex gap-1" role="group" aria-label={m.language()}>
 				<Button

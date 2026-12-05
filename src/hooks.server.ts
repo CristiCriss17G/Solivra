@@ -1,9 +1,9 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 
 import { building } from '$app/env';
+import { resolve as resolvePath } from '$app/paths';
 import { sequence } from '@sveltejs/kit/hooks';
 import { getSessionCookie } from 'better-auth/cookies';
-import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 import { authCookiePrefix } from '#lib/auth/constants.js';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
@@ -14,17 +14,13 @@ import logger from '#lib/server/observability/logger.js';
 async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 	if (building) return resolve(event);
 
-	const isAuthEndpoint = event.route.id === '/api/auth/[...auth]';
-	if (isAuthEndpoint && event.params.auth?.startsWith('reset-password/')) {
-		return new Response(null, { status: 404 });
-	}
-
 	const auth = getRuntimeAuth();
-	if (!auth) return resolve(event);
-
 	event.locals.auth = auth;
+	const routeId = event.route.id;
+	if (routeId === '/api/auth/[...auth]') return resolve(event);
+
 	// Better Auth endpoints manage their own sessions. Anonymous page requests skip the lookup.
-	if (!isAuthEndpoint && getSessionCookie(event.request, { cookiePrefix: authCookiePrefix })) {
+	if (getSessionCookie(event.request, { cookiePrefix: authCookiePrefix })) {
 		const session = await auth.api.getSession({
 			headers: event.request.headers,
 			query: { disableCookieCache: true }
@@ -35,7 +31,15 @@ async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 		}
 	}
 
-	return svelteKitHandler({ auth, building, event, resolve });
+	if (!event.locals.user && routeId && routeId !== '/account') {
+		const headers = { 'cache-control': 'private, no-store' };
+		if (routeId.startsWith('/api/')) return new Response(null, { headers, status: 401 });
+		return new Response(null, {
+			headers: { ...headers, location: resolvePath('/account') },
+			status: 303
+		});
+	}
+	return resolve(event);
 }
 
 async function handleLogging({ event, resolve }: Parameters<Handle>[0]) {

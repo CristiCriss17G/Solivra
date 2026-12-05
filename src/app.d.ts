@@ -6,7 +6,7 @@ type AuthSession = Auth['$Infer']['Session'];
 declare global {
 	namespace App {
 		interface Locals {
-			auth?: Auth;
+			auth: Auth;
 			session?: AuthSession['session'];
 			user?: AuthSession['user'];
 		}

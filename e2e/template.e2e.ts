@@ -2,17 +2,23 @@ import { expect, test } from '@playwright/test';
 
 test.use({ locale: 'ro-RO' });
 
-test('renders without D1 and remembers the selected language', async ({ page }) => {
+test('requires authentication and remembers the selected language', async ({ page, request }) => {
+	const response = await request.get('/', { maxRedirects: 0 });
+	expect(response.status()).toBe(303);
+	expect(new URL(response.headers().location, response.url()).pathname).toBe('/account');
+
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Bun venit în Solivra' })).toBeVisible();
+	await expect(page).toHaveURL('/account');
+	await expect(page.getByRole('heading', { exact: true, name: 'Cont' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'English' }).click();
-	await expect(page.getByRole('heading', { name: 'Welcome to Solivra' })).toBeVisible();
+	await expect(page.getByRole('heading', { exact: true, name: 'Account' })).toBeVisible();
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-	await page.getByRole('link', { name: 'Open account' }).click();
-	await expect(page.getByText('Authentication is disabled')).toBeVisible();
+	const magicLink = await request.post('/api/auth/sign-in/magic-link', { data: {} });
+	expect(magicLink.status()).toBe(400);
+	expect(magicLink.headers()['content-type']).toContain('application/json');
 });
 
 test('serves the installable app assets', async ({ request }) => {
@@ -30,11 +36,12 @@ test('serves the installable app assets', async ({ request }) => {
 
 test('closes the mobile sidebar after navigation', async ({ page }) => {
 	await page.setViewportSize({ height: 844, width: 390 });
-	await page.goto('/');
+	await page.goto('/account');
 	await page.getByRole('button', { name: 'Comută bara laterală' }).click();
 	const sidebar = page.getByRole('dialog', { name: 'Navigare' });
 	await expect(sidebar).toBeVisible();
-	await sidebar.getByRole('link', { name: 'Cont' }).click();
+	await sidebar.getByRole('link', { name: 'Acasă' }).click();
 	await expect(sidebar).toBeHidden();
+	await expect(page).toHaveURL('/account');
 	await expect(page.getByRole('heading', { exact: true, name: 'Cont' })).toBeVisible();
 });

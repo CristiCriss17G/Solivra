@@ -34,3 +34,4 @@ project.inlang/cache/
 .gitnexus/
 playwright-report/
 src/emails/index.ts
+anaf-oauth.txt

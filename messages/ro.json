@@ -27,8 +27,6 @@
 	"anaf_unavailable": "Serviciul ANAF nu este disponibil momentan. Încearcă din nou.",
 	"anaf_unconfigured": "Integrarea ANAF nu este configurată în acest mediu.",
 	"auth_error": "Autentificarea nu a reușit. Încearcă din nou.",
-	"auth_inactive": "Autentificarea este dezactivată",
-	"auth_setup": "Urmează pașii din README pentru a activa autentificarea.",
 	"check_email": "Verifică e-mailul pentru linkul de autentificare.",
 	"email_address": "Adresă de e-mail",
 	"home": "Acasă",

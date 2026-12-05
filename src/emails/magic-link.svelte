@@ -21,8 +21,8 @@
 
 <Html lang={locale}>
 	<Head />
-	<Preview children={subject} />
 	<Body style="background:#f4f4eb;color:#172d26;font-family:Arial,sans-serif">
+		<Preview children={subject} />
 		<Container style="max-width:560px;padding:32px;background:#fff">
 			<Heading as="h1">{subject}</Heading>
 			<Text>{body}</Text>

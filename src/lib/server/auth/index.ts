@@ -1,5 +1,4 @@
 import {
-	AUTH_ENABLED,
 	BETTER_AUTH_SECRET,
 	EMAIL_FROM_ADDRESS,
 	GOOGLE_CLIENT_ID,
@@ -23,7 +22,7 @@ import { sendMagicLink } from '../email/send.js';
 import { verifyTurnstile } from '../turnstile.js';
 import { createAuthOptions } from './options.js';
 
-type Settings = NonNullable<ReturnType<typeof getAuthSettings>>;
+type Settings = ReturnType<typeof getAuthSettings>;
 
 let runtimeAuth: ReturnType<typeof createAuth> | undefined;
 
@@ -57,13 +56,11 @@ export function createAuth({ from, google, origin, secret, turnstileSecret }: Se
 export function getRuntimeAuth() {
 	if (runtimeAuth) return runtimeAuth;
 
-	const settings = getAuthSettings();
-	if (settings) runtimeAuth = createAuth(settings);
+	runtimeAuth = createAuth(getAuthSettings());
 	return runtimeAuth;
 }
 
 function getAuthSettings() {
-	if (!AUTH_ENABLED) return;
 	if (!BETTER_AUTH_SECRET || !EMAIL_FROM_ADDRESS || !ORIGIN) {
 		throw new Error('Auth requires BETTER_AUTH_SECRET, EMAIL_FROM_ADDRESS and ORIGIN');
 	}

@@ -94,10 +94,7 @@
 <h1 class="mb-6 text-3xl font-semibold tracking-tight">{m.account()}</h1>
 <Card.Root class="max-w-lg">
 	<Card.Header>
-		{#if !data.enabled}
-			<Card.Title>{m.auth_inactive()}</Card.Title>
-			<Card.Description>{m.auth_setup()}</Card.Description>
-		{:else if data.user}
+		{#if data.user}
 			<Card.Title>{m.signed_in()}</Card.Title>
 			<Card.Description>{data.user.email}</Card.Description>
 		{:else}
@@ -105,50 +102,48 @@
 			<Card.Description>{m.sign_in_description()}</Card.Description>
 		{/if}
 	</Card.Header>
-	{#if data.enabled}
-		<Card.Content class="grid gap-4">
-			{#if data.user}
-				<div class="flex flex-wrap gap-2">
-					<Button onclick={addPasskey} disabled={pending}>
-						{m.add_passkey()}
-					</Button>
-					<Button onclick={signOut} disabled={pending} variant="outline">
-						{m.sign_out()}
-					</Button>
-				</div>
-			{:else}
-				<form class="grid gap-3" method="post" onsubmit={requestLink}>
-					<label class="text-sm font-medium" for="email">
-						{m.email_address()}
-					</label>
-					<Input id="email" type="email" autocomplete="email" bind:value={email} required />
-					{#if data.siteKey}
-						<Turnstile
-							bind:this={widget}
-							bind:token
-							siteKey={data.siteKey}
-							action={magicLinkAction}
-							onError={showTurnstileError}
-						/>
-					{/if}
-					<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}>
-						{m.send_link()}
-					</Button>
-				</form>
-				<Button onclick={signInWithPasskey} disabled={pending} variant="outline">
-					{m.use_passkey()}
+	<Card.Content class="grid gap-4">
+		{#if data.user}
+			<div class="flex flex-wrap gap-2">
+				<Button onclick={addPasskey} disabled={pending}>
+					{m.add_passkey()}
 				</Button>
-				{#if data.google}
-					<Button onclick={signInWithGoogle} disabled={pending} variant="outline">
-						{m.use_google()}
-					</Button>
+				<Button onclick={signOut} disabled={pending} variant="outline">
+					{m.sign_out()}
+				</Button>
+			</div>
+		{:else}
+			<form class="grid gap-3" method="post" onsubmit={requestLink}>
+				<label class="text-sm font-medium" for="email">
+					{m.email_address()}
+				</label>
+				<Input id="email" type="email" autocomplete="email" bind:value={email} required />
+				{#if data.siteKey}
+					<Turnstile
+						bind:this={widget}
+						bind:token
+						siteKey={data.siteKey}
+						action={magicLinkAction}
+						onError={showTurnstileError}
+					/>
 				{/if}
+				<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}>
+					{m.send_link()}
+				</Button>
+			</form>
+			<Button onclick={signInWithPasskey} disabled={pending} variant="outline">
+				{m.use_passkey()}
+			</Button>
+			{#if data.google}
+				<Button onclick={signInWithGoogle} disabled={pending} variant="outline">
+					{m.use_google()}
+				</Button>
 			{/if}
-			{#if notice || data.linkError}
-				<p role="status" class="text-sm">{notice || m.auth_error()}</p>
-			{/if}
-		</Card.Content>
-	{/if}
+		{/if}
+		{#if notice || data.linkError}
+			<p role="status" class="text-sm">{notice || m.auth_error()}</p>
+		{/if}
+	</Card.Content>
 </Card.Root>
 {#if data.user}
 	<AnafConnection connection={data.anaf} result={form?.anafResult} />

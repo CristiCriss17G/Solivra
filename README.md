@@ -1,21 +1,21 @@
 # Solivra
 
-SvelteKit 3 template for Cloudflare Workers. The home page and navigation run with local bindings and without a populated database or credentials.
+SvelteKit 3 application for Cloudflare Workers with passwordless authentication.
 
 ## Get started
 
 ```sh
 bun install
-bun run dev
+bun run db:migrate:local
+bun run dev:local
 bun run check
 bun run lint
 bun run build
-bun run preview
 ```
 
-Open `http://localhost:5173` for development or `http://localhost:4173` for a Worker preview after building. Use `bun run dev:local` to simulate all bindings even when some bindings are configured for remote access.
+Configure the authentication variables below before starting the application. Open `http://localhost:5173` for development. `bun run dev:local` simulates all bindings even when some bindings are configured for remote access. `bun run dev` uses remote bindings where configured.
 
-Run `bun run test:unit` for Vitest, `bun run test:unit --project server` for Node-only tests, and `bun run test:e2e` for Playwright. Install Chromium with `bun run test:e2e:install` for Vitest component tests and Playwright. `bun test` invokes Bun's own runner, so use `bun run test` to run both configured suites. Playwright starts a local Worker preview with auth disabled.
+Run `bun run test:unit` for Vitest, `bun run test:unit --project server` for Node-only tests, and `bun run test:e2e` for Playwright. Install Chromium with `bun run test:e2e:install` for Vitest component tests and Playwright. `bun test` invokes Bun's own runner, so use `bun run test` to run both configured suites. Playwright migrates a dedicated local D1 database and starts a Worker preview on port 4173 with test credentials.
 
 ## Cloudflare bindings
 
@@ -27,25 +27,25 @@ Run `bun run test:unit` for Vitest, `bun run test:unit --project server` for Nod
 
 Vite allows remote bindings in normal development. To connect a binding, configure its real resource and enable `remote: true` on that binding. D1 uses `preview_database_id` for remote development. Email preview and `dev:local` use local bindings.
 
-Keep deployed nonsecret values in Wrangler's `vars`. List the secret names needed by the enabled features in `secrets.required` and set their values through Wrangler or the Cloudflare dashboard. Wrangler preview reads local values from `.dev.vars` or `.env` and exposes only names declared in those config sections. Vite development also reads `.env` directly. Runtime environment validators live in `src/env.ts`. Run `bun run gen` after changing bindings, vars or required secret names.
+Keep deployed nonsecret values in Wrangler's `vars`. List the secret names needed by the enabled features in `secrets.required` and set their values through Wrangler or the Cloudflare dashboard. Wrangler preview reads local values from `.dev.vars` or `.env` and exposes only names declared in those config sections. Vite loads `.env` and the selected mode's overrides. `bunfig.toml` disables Bun's automatic `.env` loading so those overrides take effect. Runtime environment validators live in `src/env.ts`. Run `bun run gen` after changing bindings, vars or required secret names.
 
 ## Passwordless authentication
 
 1. Copy `.env.example` to `.env` for local work. For a deployed Worker, set nonsecret values as Worker variables and secrets through Wrangler or the Cloudflare dashboard.
 2. Run `bun run auth:schema` when you change the auth options or plugins. It regenerates the SQLite table definitions in `auth.generated.ts`. Relations live in `auth.schema.ts`, and the runtime uses the Drizzle V2 adapter for Drizzle ORM and Kit 1.0 RC. The generator runs without application secrets or a D1 binding.
-3. When you are ready to initialize D1, run `bun run db:generate` and apply the generated SQL with `bun run db:migrate:local` for local D1, `bun run db:migrate:dev` for `preview_database_id`, or `bun run db:migrate:prod` for `database_id`. The template ships with schema files and starts with an empty database.
-4. Set `ORIGIN` to the canonical origin without a trailing slash, `BETTER_AUTH_SECRET` to a high-entropy secret of at least 32 characters, and `EMAIL_FROM_ADDRESS` to your sender. Set `AUTH_ENABLED=true` to enable `/account` and `/api/auth/*`. Use HTTPS for passkeys outside `http://localhost`.
+3. Apply the checked-in migrations with `bun run db:migrate:local` for local D1, `bun run db:migrate:dev` for `preview_database_id`, or `bun run db:migrate:prod` for `database_id`. Use `bun run db:generate` when the schema changes.
+4. Set `ORIGIN` to the canonical origin without a trailing slash, `BETTER_AUTH_SECRET` to a high-entropy secret of at least 32 characters, and `EMAIL_FROM_ADDRESS` to your sender. Use `ORIGIN=http://localhost:5173` in `.env` for `dev` and `dev:local`. Put the HTTPS origin for `dev:anaf` in `.env.anaf-dev`.
 5. To add Google sign-in, set both Google credentials and register `<ORIGIN>/api/auth/callback/google` as a redirect URI in Google Cloud. Signed-in users can add a passkey on `/account`.
 
-The server hooks run request logging, Paraglide, and Better Auth in that order. Server loads and actions can use the typed `locals.auth`, `locals.session`, and `locals.user`. The auth instance is available when auth is enabled. Session lookup requires a session cookie.
+Visitors sign in at `/account`. Other application pages require a session, and private API routes return `401` without one. The server hooks run request logging, Paraglide, and the session check in that order. Server loads and actions can use the typed `locals.auth`, `locals.session`, and `locals.user`. Session lookup requires a session cookie.
 
-Magic links expire after ten minutes, are stored as hashes, and can be used once. Local Wrangler simulates email delivery. Use addresses you control in simulation because the local email inspector may show the message body. Run `bun run email:preview` and open `http://localhost:3100` to preview the template with example data.
+Magic links expire after ten minutes, are stored as hashes, and can be used once. `bun run dev` uses Cloudflare Email Sending to deliver real email. `dev:local`, `dev:anaf`, and the test preview simulate delivery locally. Use addresses you control in simulation because the local email inspector may show the message body. Run `bun run email:preview` and open `http://localhost:3100` to preview the template with example data.
 
 ### ANAF OAuth and RO e-Factura
 
 Register a development OAuth client in the ANAF **Profil Oauth** portal with **E-Factura** selected and `https://localhost:5173/api/anaf/callback` as the callback. Use a qualified digital certificate enrolled in SPV for a CIF you can access.
 
-1. Enable Solivra authentication as shown above. Set `ORIGIN=https://localhost:5173`, `ANAF_REDIRECT_URI=https://localhost:5173/api/anaf/callback`, `ANAF_CLIENT_ID` and `ANAF_CLIENT_SECRET` in `.env.anaf-dev` to use these settings only in the ANAF development mode.
+1. Configure the shared Solivra authentication variables as shown above. Set `ORIGIN=https://localhost:5173`, `ANAF_REDIRECT_URI=https://localhost:5173/api/anaf/callback`, `ANAF_CLIENT_ID` and `ANAF_CLIENT_SECRET` in `.env.anaf-dev` to use these settings only in the ANAF development mode.
 2. Generate a dedicated encryption key with `bun -e 'console.log(Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url"))'` and set `ANAF_TOKEN_ENCRYPTION_KEY` in the same file. Keep the key stable to retain access to existing connections.
 3. Use a trusted local mkcert CA and run `mkdir -p .certs` followed by `mkcert -cert-file .certs/localhost.pem -key-file .certs/localhost-key.pem localhost`.
 4. Run `bun run db:migrate:local`, then `bun run dev:anaf`. Sign in at `https://localhost:5173/account` and select **Conectează ANAF**. Use **Testează conexiunea**, then **Listează mesajele** with an authorized CIF.

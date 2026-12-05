@@ -27,8 +27,6 @@
 	"anaf_unavailable": "The ANAF service is temporarily unavailable. Try again.",
 	"anaf_unconfigured": "The ANAF integration is unconfigured in this environment.",
 	"auth_error": "Authentication failed. Try again.",
-	"auth_inactive": "Authentication is disabled",
-	"auth_setup": "Follow the README to enable authentication.",
 	"check_email": "Check your email for the sign-in link.",
 	"email_address": "Email address",
 	"home": "Home",
