@@ -3,6 +3,7 @@ import type { BetterAuthOptions } from 'better-auth/minimal';
 import { passkey } from '@better-auth/passkey';
 import { APIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins';
+import { waitUntil } from 'cloudflare:workers';
 
 import { authCookiePrefix } from '#lib/auth/constants.js';
 
@@ -10,8 +11,20 @@ type MagicLinkSender = Parameters<typeof magicLink>[0]['sendMagicLink'];
 
 export function createAuthOptions(origin: string, secret: string, sendMagicLink: MagicLinkSender) {
 	return {
+		account: {
+			accountLinking: {
+				enabled: true,
+				trustedProviders: ['google'],
+				updateUserInfoOnLink: true
+			},
+			encryptOAuthTokens: true
+		},
 		advanced: {
+			backgroundTasks: { handler: (promise) => waitUntil(promise) },
 			cookiePrefix: authCookiePrefix,
+			database: {
+				joins: true
+			},
 			ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] }
 		},
 		appName: 'Solivra',
@@ -50,6 +63,12 @@ export function createAuthOptions(origin: string, secret: string, sendMagicLink:
 			})
 		],
 		rateLimit: { enabled: true, storage: 'database' },
-		secret
+		secret,
+		session: {
+			cookieCache: {
+				enabled: true,
+				maxAge: 5 * 60 // Cache duration in seconds
+			}
+		}
 	} satisfies BetterAuthOptions;
 }

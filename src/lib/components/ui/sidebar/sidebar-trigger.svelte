@@ -10,12 +10,10 @@
 
 	let {
 		class: className,
-		label = 'Toggle Sidebar',
 		onclick,
 		ref = $bindable(null),
 		...restProps
 	}: ComponentProps<typeof Button> & {
-		label?: string;
 		onclick?: (e: MouseEvent) => void;
 	} = $props();
 
@@ -30,7 +28,6 @@
 	size="icon-sm"
 	class={cn(className)}
 	type="button"
-	aria-label={label}
 	onclick={(e) => {
 		onclick?.(e);
 		sidebar.toggle();
@@ -38,5 +35,5 @@
 	{...restProps}
 >
 	<PanelLeftIcon class="cn-rtl-flip" />
-	<span class="sr-only">{label}</span>
+	<span class="sr-only">Toggle Sidebar</span>
 </Button>

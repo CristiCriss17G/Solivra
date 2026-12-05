@@ -9,17 +9,10 @@
 		ref = $bindable(null),
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 <div
-	{@attach attachRef}
+	bind:this={ref}
 	data-slot="sheet-header"
 	class={cn('flex flex-col gap-1.5 p-6', className)}
 	{...restProps}

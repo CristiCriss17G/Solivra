@@ -8,18 +8,11 @@
 		ref = $bindable(null),
 		...restProps
 	}: WithoutChildren<WithElementRef<HTMLAttributes<HTMLDivElement>>> = $props();
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 <div
-	{@attach attachRef}
+	bind:this={ref}
 	data-slot="skeleton"
-	class={cn('animate-pulse rounded-2xl bg-muted', className)}
+	class={cn('animate-pulse rounded-md bg-muted', className)}
 	{...restProps}
 ></div>

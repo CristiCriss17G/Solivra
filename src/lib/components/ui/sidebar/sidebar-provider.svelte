@@ -35,13 +35,6 @@
 			document.cookie = `${SIDEBAR_COOKIE_NAME}=${open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
 		}
 	});
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 <svelte:window onkeydown={sidebar.handleShortcutKeydown} />
@@ -54,7 +47,7 @@
 			'group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar',
 			className
 		)}
-		{@attach attachRef}
+		bind:this={ref}
 		{...restProps}
 	>
 		{@render children?.()}

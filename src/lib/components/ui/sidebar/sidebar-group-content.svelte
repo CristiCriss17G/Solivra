@@ -9,20 +9,13 @@
 		ref = $bindable(null),
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 <div
-	{@attach attachRef}
+	bind:this={ref}
 	data-slot="sidebar-group-content"
 	data-sidebar="group-content"
-	class={cn('w-full text-sm', className)}
+	class={cn('w-full text-xs', className)}
 	{...restProps}
 >
 	{@render children?.()}

@@ -9,17 +9,10 @@
 		ref = $bindable(null),
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLUListElement>> = $props();
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 <ul
-	{@attach attachRef}
+	bind:this={ref}
 	data-slot="sidebar-menu-sub"
 	data-sidebar="menu-sub"
 	class={cn(

@@ -11,28 +11,17 @@
 		children,
 		class: className,
 		collapsible = 'offcanvas',
-		mobileDescription = 'Displays the mobile sidebar.',
-		mobileTitle = 'Sidebar',
 		ref = $bindable(null),
 		side = 'left',
 		variant = 'sidebar',
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		collapsible?: 'icon' | 'none' | 'offcanvas';
-		mobileDescription?: string;
-		mobileTitle?: string;
 		side?: 'left' | 'right';
 		variant?: 'floating' | 'inset' | 'sidebar';
 	} = $props();
 
 	const sidebar = useSidebar();
-
-	function attachRef(element: NonNullable<typeof ref>) {
-		ref = element;
-		return function detachRef() {
-			if (ref === element) ref = null;
-		};
-	}
 </script>
 
 {#if collapsible === 'none'}
@@ -41,7 +30,7 @@
 			'flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground',
 			className
 		)}
-		{@attach attachRef}
+		bind:this={ref}
 		{...restProps}
 	>
 		{@render children?.()}
@@ -61,8 +50,8 @@
 			{side}
 		>
 			<Sheet.Header class="sr-only">
-				<Sheet.Title>{mobileTitle}</Sheet.Title>
-				<Sheet.Description>{mobileDescription}</Sheet.Description>
+				<Sheet.Title>Sidebar</Sheet.Title>
+				<Sheet.Description>Displays the mobile sidebar.</Sheet.Description>
 			</Sheet.Header>
 			<div class="flex h-full w-full flex-col">
 				{@render children?.()}
@@ -71,7 +60,7 @@
 	</Sheet.Root>
 {:else}
 	<div
-		{@attach attachRef}
+		bind:this={ref}
 		class="group peer hidden text-sidebar-foreground md:block"
 		data-state={sidebar.state}
 		data-collapsible={sidebar.state === 'collapsed' ? collapsible : ''}
@@ -107,7 +96,7 @@
 			<div
 				data-sidebar="sidebar"
 				data-slot="sidebar-inner"
-				class="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-2xl group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
+				class="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
 			>
 				{@render children?.()}
 			</div>
