@@ -39,9 +39,14 @@ export default defineConfig(({ mode }) => {
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
-				experimental: { remoteFunctions: true }
+				experimental: { remoteFunctions: true },
+				version: { pollInterval: 60_000 }
 			})
 		],
+		ssr: {
+			// LayerChart ships internal `.svelte` modules that must be transformed by Vite during SSR.
+			noExternal: ['layerchart']
+		},
 		test: {
 			expect: { requireAssertions: true },
 			projects: [

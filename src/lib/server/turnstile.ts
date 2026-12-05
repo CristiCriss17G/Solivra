@@ -14,7 +14,10 @@ export async function verifyTurnstile(
 
 	try {
 		const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-			body: new URLSearchParams({ response: token, secret: config.secret }),
+			body: JSON.stringify({ response: token, secret: config.secret }),
+			headers: {
+				'Content-Type': 'application/json'
+			},
 			method: 'POST',
 			signal: AbortSignal.timeout(5000)
 		});

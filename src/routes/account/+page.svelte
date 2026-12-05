@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
 	import { authClient } from '#lib/auth/client.js';
@@ -64,7 +64,10 @@
 
 	async function signInWithGoogle() {
 		await run(async () => {
-			const result = await authClient.signIn.social({ callbackURL: account, provider: 'google' });
+			const result = await authClient.signIn.social({
+				callbackURL: account,
+				provider: 'google'
+			});
 			if (result.error) notice = m.auth_error();
 		});
 	}
@@ -73,7 +76,7 @@
 		await run(async () => {
 			const result = await authClient.signIn.passkey();
 			if (result.error) notice = m.auth_error();
-			else await invalidateAll();
+			else await refreshAll();
 		});
 	}
 
@@ -81,7 +84,7 @@
 		await run(async () => {
 			const result = await authClient.signOut();
 			if (result.error) notice = m.auth_error();
-			else await invalidateAll();
+			else await refreshAll();
 		});
 	}
 </script>
@@ -104,12 +107,18 @@
 		<Card.Content class="grid gap-4">
 			{#if data.user}
 				<div class="flex flex-wrap gap-2">
-					<Button onclick={addPasskey} disabled={pending}>{m.add_passkey()}</Button>
-					<Button onclick={signOut} disabled={pending} variant="outline">{m.sign_out()}</Button>
+					<Button onclick={addPasskey} disabled={pending}>
+						{m.add_passkey()}
+					</Button>
+					<Button onclick={signOut} disabled={pending} variant="outline">
+						{m.sign_out()}
+					</Button>
 				</div>
 			{:else}
 				<form class="grid gap-3" method="post" onsubmit={requestLink}>
-					<label class="text-sm font-medium" for="email">{m.email_address()}</label>
+					<label class="text-sm font-medium" for="email">
+						{m.email_address()}
+					</label>
 					<Input id="email" type="email" autocomplete="email" bind:value={email} required />
 					{#if data.siteKey}
 						<Turnstile
@@ -120,17 +129,17 @@
 							onError={showTurnstileError}
 						/>
 					{/if}
-					<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}
-						>{m.send_link()}</Button
-					>
+					<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}>
+						{m.send_link()}
+					</Button>
 				</form>
-				<Button onclick={signInWithPasskey} disabled={pending} variant="outline"
-					>{m.use_passkey()}</Button
-				>
+				<Button onclick={signInWithPasskey} disabled={pending} variant="outline">
+					{m.use_passkey()}
+				</Button>
 				{#if data.google}
-					<Button onclick={signInWithGoogle} disabled={pending} variant="outline"
-						>{m.use_google()}</Button
-					>
+					<Button onclick={signInWithGoogle} disabled={pending} variant="outline">
+						{m.use_google()}
+					</Button>
 				{/if}
 			{/if}
 			{#if notice || data.linkError}

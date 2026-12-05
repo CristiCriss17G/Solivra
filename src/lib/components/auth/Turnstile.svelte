@@ -51,6 +51,7 @@
 		if (window.turnstile) render();
 		else if (!existing) {
 			script.async = true;
+			script.defer = true;
 			script.dataset.solivraTurnstile = '';
 			script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 			document.head.appendChild(script);

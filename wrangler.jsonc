@@ -1,6 +1,7 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "solivra",
+	"account_id": "be81cf884d08084985663aa8eeb66031",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["global_fetch_strictly_public", "nodejs_als", "nodejs_compat"],
 	"assets": {
@@ -40,16 +41,28 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "solivra",
+			"database_name": "solivra_db",
 			// Example ID for local development. Replace with your own D1 database ID before deployment.
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "9d642579-ed26-4db4-9ec5-2faff5c922fa",
 			// Set this to a separate remote development database before using db:migrate:dev.
-			"preview_database_id": "00000000-0000-0000-0000-000000000001",
-			// "remote": true,
+			"preview_database_id": "e4384e63-26d1-4d67-8de2-b5936874e7f5",
 			"migrations_dir": "drizzle",
-			"migrations_pattern": "drizzle/*/migration.sql"
+			"migrations_pattern": "drizzle/*/migration.sql",
+			"remote": true
 		}
 	],
-	"r2_buckets": [{ "binding": "FILES", "bucket_name": "solivra-files" }],
-	"send_email": [{ "name": "EMAIL" }]
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "solivra-files",
+			"preview_bucket_name": "solivra-dev-files",
+			"jurisdiction": "eu",
+			"remote": true
+		}
+	],
+	"send_email": [
+		{
+			"name": "EMAIL"
+		}
+	]
 }
