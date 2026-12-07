@@ -2,6 +2,9 @@
 	import { asset } from '$app/paths';
 	import { page } from '$app/state';
 
+	import appleTouchIcon from '#lib/assets/apple-touch-icon.png';
+	import favicon96 from '#lib/assets/favicon-96x96.png';
+	import favicon from '#lib/assets/logo.svg';
 	import AppSidebar from '#lib/components/AppSidebar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
@@ -26,9 +29,11 @@
 <svelte:head>
 	<title>Solivra</title>
 	<meta name="theme-color" content="#f5f5ec" />
-	<link rel="icon" href={asset('icons/solivra-192.png')} type="image/png" />
-	<link rel="apple-touch-icon" href={asset('icons/solivra-192.png')} />
+	<link rel="icon" href={favicon} type="image/svg+xml" />
+	<link rel="apple-touch-icon" href={appleTouchIcon} />
 	<link rel="manifest" href={asset('manifest.webmanifest')} />
+	<link rel="shortcut icon" href={asset('favicon.ico')} />
+	<link rel="icon" type="image/png" href={favicon96} sizes="96x96" />
 </svelte:head>
 
 <Sidebar.Provider open={data.sidebarOpen}>

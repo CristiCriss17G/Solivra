@@ -6,6 +6,7 @@
 	import Leaf from '@lucide/svelte/icons/leaf';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 
+	import logo from '#lib/assets/logo.svg';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import * as m from '#lib/paraglide/messages.js';
 
@@ -26,8 +27,10 @@
 			onclick={closeMobile}
 			class="flex items-center gap-3 font-semibold tracking-tight"
 		>
-			<span class="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-				<Leaf size={18} aria-hidden="true" />
+			<span
+				class="grid size-9 place-items-center rounded-lg border border-gray-300 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
+			>
+				<img src={logo} alt="Solivra" class="h-5 w-5" />
 			</span>
 			Solivra
 		</a>
