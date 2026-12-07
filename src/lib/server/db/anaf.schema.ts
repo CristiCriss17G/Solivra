@@ -15,6 +15,9 @@ export const anafConnection = sqliteTable('anaf_connection', {
 	clientId: text('client_id').notNull(),
 	encryptedTokens: text('encrypted_tokens').notNull(),
 	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+	reconnectRequired: integer('reconnect_required', { mode: 'boolean' }).notNull().default(false),
+	refreshLease: text('refresh_lease'),
+	refreshUntil: integer('refresh_until', { mode: 'timestamp_ms' }),
 	userId: text('user_id')
 		.primaryKey()
 		.references(() => user.id, { onDelete: 'cascade' })

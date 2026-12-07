@@ -1,2 +1,4 @@
+export * from './anaf-sync.schema.js';
 export * from './anaf.schema.js';
 export * from './auth.generated.js';
+export * from './invoice.schema.js';

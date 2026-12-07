@@ -13,7 +13,14 @@
 	import './layout.css';
 
 	let { children, data }: LayoutProps = $props();
-	let accountPage = $derived(page.route.id === '/account');
+	let section = $derived(activeSection(page.route.id));
+	const sectionTitles = { account: m.account, home: m.home, invoices: m.invoices };
+
+	function activeSection(route: null | string): keyof typeof sectionTitles {
+		if (route === '/account') return 'account';
+		if (route?.startsWith('/invoices')) return 'invoices';
+		return 'home';
+	}
 </script>
 
 <svelte:head>
@@ -25,11 +32,11 @@
 </svelte:head>
 
 <Sidebar.Provider open={data.sidebarOpen}>
-	<AppSidebar {accountPage} />
+	<AppSidebar {section} />
 	<Sidebar.Inset>
 		<header class="flex h-16 items-center gap-3 border-b px-4 sm:px-7">
 			<Sidebar.Trigger aria-label={m.toggle_nav()} />
-			<span class="text-sm font-medium">{accountPage ? m.account() : m.home()}</span>
+			<span class="text-sm font-medium">{sectionTitles[section]()}</span>
 			<div class="ms-auto flex gap-1" role="group" aria-label={m.language()}>
 				<Button
 					aria-label="Română"

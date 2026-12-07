@@ -50,7 +50,17 @@ Register a development OAuth client in the ANAF **Profil Oauth** portal with **E
 3. Use a trusted local mkcert CA and run `mkdir -p .certs` followed by `mkcert -cert-file .certs/localhost.pem -key-file .certs/localhost-key.pem localhost`.
 4. Run `bun run db:migrate:local`, then `bun run dev:anaf`. Sign in at `https://localhost:5173/account` and select **Conectează ANAF**. Use **Testează conexiunea**, then **Listează mesajele** with an authorized CIF.
 
-The list fetches the last seven days from the ANAF test environment. Reconnect if the saved authorization expires. Tokens are encrypted in D1 and the test button displays only the outcome of ANAF's token check.
+The list fetches the last 30 days. **Descarcă ZIP** downloads the original ANAF archive for a listed message. Solivra renews expired access tokens on demand and asks you to reconnect when ANAF rejects the saved authorization. Tokens are encrypted in D1 and the test button displays only the outcome of ANAF's token check.
+
+For a read-only trial against ANAF production, add `ANAF_ENV=prod` in `.env.anaf-dev` and restart `bun run dev:anaf`. In Account, confirm **Mediu ANAF · Producție**, list an authorized CIF with a recent invoice, then download its ZIP. Set `ANAF_ENV=test` or remove the variable to return to the test environment. Both listing and download use the same setting.
+
+For a received or issued invoice, select **Previzualizează factura** to see its issuer and recipient names, fiscal IDs when present, and invoice details. **Importă în Solivra** saves the original ZIP in `FILES` and the invoice summary in `DB`. Open **Facturi** to filter by CIF and direction or download the saved ZIP. Imports are unique per Solivra account, ANAF environment, CIF and message ID. The import currently reads UBL invoices and credit notes.
+
+Select up to 10 invoices for one CIF and choose **Importă selecția** to import them in one operation. The result identifies each imported, already imported, or failed document. Retry the failed documents that remain selected, or use the individual preview before confirming its import.
+
+Imports save the invoice line items with the summary. In **Facturi**, open **Detalii** to view the names, codes, quantities, units, prices, net amounts and VAT rates found in the XML. For invoices imported before this feature, use **Importă pozițiile din ZIP** in the details to read the saved archive.
+
+In **Cont → CUI-uri urmărite**, add a CIF with access in the active ANAF environment and choose **Sincronizează acum**. The first scan covers the past 30 days. Each new scan starts one day before the end of the last completed scan and skips invoices already in Solivra. Each run checks one ANAF page and attempts up to 10 queued invoices. Run it again when pages or invoices remain. Followed CIFs and pending invoices are stored separately per account and ANAF environment.
 
 ### Turnstile
 

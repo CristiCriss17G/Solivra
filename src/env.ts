@@ -13,6 +13,10 @@ const optionalOrigin = z
 export const variables = defineEnvVars({
 	ANAF_CLIENT_ID: { schema: optionalString },
 	ANAF_CLIENT_SECRET: { schema: optionalString },
+	ANAF_ENV: {
+		description: 'ANAF RO e-Factura environment used for listing and downloading documents.',
+		schema: z.enum(['test', 'prod']).default('test')
+	},
 	ANAF_REDIRECT_URI: { schema: z.url({ protocol: /^https$/ }).optional() },
 	ANAF_TOKEN_ENCRYPTION_KEY: { schema: z.base64url().length(43).optional() },
 	BETTER_AUTH_SECRET: {

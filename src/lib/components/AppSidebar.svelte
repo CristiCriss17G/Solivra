@@ -4,11 +4,12 @@
 	import House from '@lucide/svelte/icons/house';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import Leaf from '@lucide/svelte/icons/leaf';
+	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import * as m from '#lib/paraglide/messages.js';
 
-	let { accountPage }: { accountPage: boolean } = $props();
+	let { section }: { section: 'account' | 'home' | 'invoices' } = $props();
 	const sidebar = Sidebar.useSidebar();
 
 	function closeMobile() {
@@ -35,13 +36,13 @@
 		<nav aria-label={m.navigation()}>
 			<Sidebar.Menu>
 				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={!accountPage}>
+					<Sidebar.MenuButton isActive={section === 'home'}>
 						{#snippet child({ props })}
 							<a
 								{...props}
 								href={resolve('/')}
 								onclick={closeMobile}
-								aria-current={!accountPage ? 'page' : undefined}
+								aria-current={section === 'home' ? 'page' : undefined}
 							>
 								<House aria-hidden="true" />
 								{m.home()}
@@ -50,13 +51,28 @@
 					</Sidebar.MenuButton>
 				</Sidebar.MenuItem>
 				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={accountPage}>
+					<Sidebar.MenuButton isActive={section === 'invoices'}>
+						{#snippet child({ props })}
+							<a
+								{...props}
+								href={resolve('/invoices')}
+								onclick={closeMobile}
+								aria-current={section === 'invoices' ? 'page' : undefined}
+							>
+								<ReceiptText aria-hidden="true" />
+								{m.invoices()}
+							</a>
+						{/snippet}
+					</Sidebar.MenuButton>
+				</Sidebar.MenuItem>
+				<Sidebar.MenuItem>
+					<Sidebar.MenuButton isActive={section === 'account'}>
 						{#snippet child({ props })}
 							<a
 								{...props}
 								href={resolve('/account')}
 								onclick={closeMobile}
-								aria-current={accountPage ? 'page' : undefined}
+								aria-current={section === 'account' ? 'page' : undefined}
 							>
 								<KeyRound aria-hidden="true" />
 								{m.account()}

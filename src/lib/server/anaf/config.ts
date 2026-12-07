@@ -1,6 +1,7 @@
 import {
 	ANAF_CLIENT_ID,
 	ANAF_CLIENT_SECRET,
+	ANAF_ENV,
 	ANAF_REDIRECT_URI,
 	ANAF_TOKEN_ENCRYPTION_KEY,
 	ORIGIN
@@ -20,6 +21,7 @@ export function getAnafConfig() {
 		clientId: ANAF_CLIENT_ID,
 		clientSecret: ANAF_CLIENT_SECRET,
 		encryptionKey: ANAF_TOKEN_ENCRYPTION_KEY,
+		environment: ANAF_ENV,
 		redirectUri: ANAF_REDIRECT_URI
 	};
 }
