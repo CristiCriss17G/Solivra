@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
 					runes: ({ filename }) =>
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 				},
+				// The hook applies the form check with a narrow exception for machine OAuth POSTs.
+				csrf: { trustedOrigins: ['*'] },
 				experimental: { remoteFunctions: true },
 				version: { pollInterval: 60_000 }
 			})

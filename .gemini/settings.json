@@ -1,9 +1,39 @@
 {
-	"$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json",
-	"mcpServers": {
-		"svelte": {
-			"command": "bun",
-			"args": ["x", "@sveltejs/mcp"]
-		}
-	}
+  "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json",
+  "mcpServers": {
+    "svelte": {
+      "command": "bun",
+      "args": [
+        "x",
+        "@sveltejs/mcp"
+      ]
+    }
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "^run_shell_command$",
+        "hooks": [
+          {
+            "name": "impeccable-session",
+            "type": "command",
+            "command": "[ ! -f $GEMINI_PROJECT_DIR/.gemini/skills/impeccable/scripts/impeccable ] || $GEMINI_PROJECT_DIR/.gemini/skills/impeccable/scripts/impeccable hook",
+            "timeout": 5000
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "impeccable-completion",
+            "type": "command",
+            "command": "[ ! -f $GEMINI_PROJECT_DIR/.gemini/skills/impeccable/scripts/impeccable ] || $GEMINI_PROJECT_DIR/.gemini/skills/impeccable/scripts/impeccable hook",
+            "timeout": 30000
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -39,6 +39,8 @@ Keep deployed nonsecret values in Wrangler's `vars`. List the secret names neede
 
 Visitors sign in at `/account`. Other application pages require a session, and private API routes return `401` without one. The server hooks run request logging, Paraglide, and the session check in that order. Server loads and actions can use the typed `locals.auth`, `locals.session`, and `locals.user`. Session lookup requires a session cookie.
 
+New and existing accounts need approval before accessing application data. To initialize the first administrator, set `INITIAL_ADMIN_EMAIL` to their sign-in address in your local env file or in the deployed Worker's variables. Apply the account-access migration, then sign in and open `/account` with that verified address. Once an administrator is approved, remove `INITIAL_ADMIN_EMAIL`. The first administrator can use **Users** to approve accounts, revoke access, and change roles. Private API routes return `403` for signed-in accounts without approval.
+
 Magic links expire after ten minutes, are stored as hashes, and can be used once. `bun run dev` uses Cloudflare Email Sending to deliver real email. `dev:local`, `dev:anaf`, and the test preview simulate delivery locally. Use addresses you control in simulation because the local email inspector may show the message body. Run `bun run email:preview` and open `http://localhost:3100` to preview the template with example data.
 
 ### ANAF OAuth and RO e-Factura
@@ -65,6 +67,14 @@ In **Cont → CUI-uri urmărite**, add a CIF with access in the active ANAF envi
 ### Turnstile
 
 Set `PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` together to protect magic-link requests. The widget must allow the canonical origin’s hostname. The backend checks the returned hostname and `magic_link` action. For other forms, reuse the component in `src/lib/components/auth/Turnstile.svelte` and call `verifyTurnstile` server-side with the form’s action and expected hostname.
+
+## MCP
+
+Connect an MCP client to `<ORIGIN>/mcp`. The client discovers the OAuth authorization server through `/.well-known/oauth-protected-resource/mcp`. Authorization uses the existing sign-in page, authorization code with S256 PKCE, and `/oauth/consent`. Access tokens are bound to the MCP resource and require `account:read`. Clients can request `offline_access` for refresh tokens. Supported CIMD URLs are explicitly listed in `src/lib/server/auth/oauth.ts`; other clients can use rate-limited Dynamic Client Registration.
+
+The read-only `get_account_profile` tool and browser-session endpoint `GET /api/account/profile` both call `getAccountProfile(userId)`. Each transport establishes the authenticated identity. The service owns the query and limits it to that account, returning the display name and verification status. Follow that pattern for application tools and apply record-level authorization before returning or mutating data.
+
+MCP is available when Better Auth is enabled. Its OAuth and JWKS tables are included in the generated Drizzle schema. Before enabling the flow against an existing database, generate and review the migration and apply it to the intended D1 environment.
 
 ## Logging
 

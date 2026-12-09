@@ -37,9 +37,12 @@
 		"u:u": "ncu --format group -u --peer"
 	},
 	"dependencies": {
+		"@better-auth/cimd": "^1.7.29",
 		"@better-auth/drizzle-adapter": "^1.7.29",
+		"@better-auth/mcp": "^1.7.29",
 		"@better-auth/passkey": "^1.7.29",
 		"@internationalized/date": "3.12.4",
+		"@modelcontextprotocol/server": "2.4.0",
 		"@svelte-plugin/email": "^0.2.1",
 		"better-auth": "^1.7.29",
 		"bits-ui": "2.24.0",

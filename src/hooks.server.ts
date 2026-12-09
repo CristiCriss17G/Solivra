@@ -1,23 +1,30 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 
 import { building } from '$app/env';
+import { INITIAL_ADMIN_EMAIL } from '$app/env/private';
 import { resolve as resolvePath } from '$app/paths';
 import { sequence } from '@sveltejs/kit/hooks';
 import { getSessionCookie } from 'better-auth/cookies';
+import { env } from 'cloudflare:workers';
 
 import { authCookiePrefix } from '#lib/auth/constants.js';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
-import { getRuntimeAuth } from '#lib/server/auth/index.js';
+import { initializeAdmin, isApproved } from '#lib/server/auth/access.js';
+import { createRuntimeAuth } from '#lib/server/auth/index.js';
+import { rejectCrossOriginForm, withoutMachineCookies } from '#lib/server/auth/oauth-protocol.js';
 import logger from '#lib/server/observability/logger.js';
 
 async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 	if (building) return resolve(event);
 
-	const auth = getRuntimeAuth();
+	const auth = createRuntimeAuth();
 	event.locals.auth = auth;
 	const routeId = event.route.id;
-	if (routeId === '/api/auth/[...auth]') return resolve(event);
+	if (routeId === '/api/auth/[...auth]') {
+		return resolve({ ...event, request: withoutMachineCookies(event.request) });
+	}
+	if (routeId === '/mcp' || routeId === '/.well-known/[...metadata]') return resolve(event);
 
 	// Better Auth endpoints manage their own sessions. Anonymous page requests skip the lookup.
 	if (getSessionCookie(event.request, { cookiePrefix: authCookiePrefix })) {
@@ -27,19 +34,26 @@ async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 		});
 		if (session) {
 			event.locals.session = session.session;
-			event.locals.user = session.user;
+			event.locals.user = await initializeAdmin(env.DB, session.user, INITIAL_ADMIN_EMAIL);
 		}
 	}
 
-	if (!event.locals.user && routeId && routeId !== '/account') {
+	const user = event.locals.user;
+	const allowGuestOAuth = !user && routeId?.startsWith('/oauth/');
+	if (routeId && routeId !== '/account' && !allowGuestOAuth && !isApproved(user)) {
 		const headers = { 'cache-control': 'private, no-store' };
-		if (routeId.startsWith('/api/')) return new Response(null, { headers, status: 401 });
+		if (routeId.startsWith('/api/'))
+			return new Response(null, { headers, status: user ? 403 : 401 });
 		return new Response(null, {
 			headers: { ...headers, location: resolvePath('/account') },
 			status: 303
 		});
 	}
 	return resolve(event);
+}
+
+function handleFormCsrf({ event, resolve }: Parameters<Handle>[0]) {
+	return rejectCrossOriginForm(event.request) ?? resolve(event);
 }
 
 async function handleLogging({ event, resolve }: Parameters<Handle>[0]) {
@@ -78,4 +92,4 @@ function handleParaglide({ event, resolve }: Parameters<Handle>[0]) {
 	);
 }
 
-export const handle = sequence(handleLogging, handleParaglide, handleBetterAuth);
+export const handle = sequence(handleLogging, handleFormCsrf, handleParaglide, handleBetterAuth);

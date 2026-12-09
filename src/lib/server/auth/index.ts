@@ -12,7 +12,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 
 import { magicLinkAction } from '#lib/auth/constants.js';
 
@@ -24,8 +24,6 @@ import { createAuthOptions } from './options.js';
 
 type Settings = ReturnType<typeof getAuthSettings>;
 
-let runtimeAuth: ReturnType<typeof createAuth> | undefined;
-
 export function createAuth({ from, google, origin, secret, turnstileSecret }: Settings) {
 	const options = createAuthOptions(origin, secret, ({ email, url }) =>
 		sendMagicLink(env.EMAIL, from, email, url)
@@ -33,7 +31,14 @@ export function createAuth({ from, google, origin, secret, turnstileSecret }: Se
 
 	return betterAuth({
 		...options,
-		database: drizzleAdapter(createDb(env.DB), { provider: 'sqlite', schema }),
+		advanced: {
+			...options.advanced,
+			backgroundTasks: { handler: (promise) => waitUntil(promise) }
+		},
+		database: drizzleAdapter(createDb(env.DB, { logQueries: false }), {
+			provider: 'sqlite',
+			schema
+		}),
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
 				if (ctx.path !== '/sign-in/magic-link' || !turnstileSecret) return;
@@ -53,11 +58,9 @@ export function createAuth({ from, google, origin, secret, turnstileSecret }: Se
 	});
 }
 
-export function getRuntimeAuth() {
-	if (runtimeAuth) return runtimeAuth;
-
-	runtimeAuth = createAuth(getAuthSettings());
-	return runtimeAuth;
+export function createRuntimeAuth() {
+	// Better Auth initializes asynchronously in the current Worker request.
+	return createAuth(getAuthSettings());
 }
 
 function getAuthSettings() {

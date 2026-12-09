@@ -3,6 +3,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 
+import { signedOAuthQuery } from '#lib/auth/oauth.js';
 import {
 	AnafApiError,
 	anafDownloadFailure,
@@ -32,6 +33,7 @@ import {
 	removeWatchedCif,
 	syncWatchedCif
 } from '#lib/server/anaf/sync.js';
+import { isAdmin } from '#lib/server/auth/access.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -43,10 +45,9 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
 
 	const { auth, user } = locals;
-	const config = user && getAnafConfig();
-	const status = config
-		? await getConnectionStatus(env.DB, user.id, config)
-		: ('unconfigured' as const);
+	const config = user && isAdmin(user) ? getAnafConfig() : undefined;
+	const status =
+		config && user ? await getConnectionStatus(env.DB, user.id, config) : ('unconfigured' as const);
 	return {
 		anaf: {
 			batchLimit: invoiceBatchLimit,
@@ -58,11 +59,13 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 		},
 		google: Boolean(auth.options.socialProviders?.google),
 		linkError: url.searchParams.has('error'),
+		oauthQuery: auth ? signedOAuthQuery(url.searchParams) : undefined,
 		siteKey: PUBLIC_TURNSTILE_SITE_KEY,
 		user: user ? { email: user.email } : null,
-		watches: config
-			? await listWatchedCifs(env.DB, { environment: config.environment, userId: user.id })
-			: []
+		watches:
+			config && user
+				? await listWatchedCifs(env.DB, { environment: config.environment, userId: user.id })
+				: []
 	};
 }
 
@@ -179,6 +182,7 @@ export const actions = {
 
 function requireAnafContext(locals: App.Locals) {
 	if (!locals.user || !locals.session) error(401);
+	if (!isAdmin(locals.user)) error(403);
 	const context = getAnafContext(locals);
 	if (!context) error(503);
 	return context;

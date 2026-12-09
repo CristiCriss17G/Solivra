@@ -22,6 +22,9 @@
 	let pending = $state(false);
 	let notice = $state('');
 	const account = resolve('/account');
+	const continuation = $derived(
+		data.oauthQuery ? resolve(`/oauth/continue?${data.oauthQuery}`) : account
+	);
 
 	async function addPasskey() {
 		await run(async () => {
@@ -36,7 +39,7 @@
 			try {
 				const result = await authClient.signIn.magicLink(
 					{
-						callbackURL: account,
+						callbackURL: continuation,
 						email,
 						errorCallbackURL: account
 					},
@@ -68,7 +71,7 @@
 	async function signInWithGoogle() {
 		await run(async () => {
 			const result = await authClient.signIn.social({
-				callbackURL: account,
+				callbackURL: continuation,
 				provider: 'google'
 			});
 			if (result.error) notice = m.auth_error();
@@ -79,6 +82,7 @@
 		await run(async () => {
 			const result = await authClient.signIn.passkey();
 			if (result.error) notice = m.auth_error();
+			else if (data.oauthQuery) window.location.assign(continuation);
 			else await refreshAll();
 		});
 	}
@@ -105,10 +109,23 @@
 	</Card.Header>
 	<Card.Content class="grid gap-4">
 		{#if data.user}
+			{#if !data.canAccessApp}
+				<div role="status" class="grid gap-1">
+					<p class="font-medium">{m.account_approval_pending()}</p>
+					<p class="text-sm text-muted-foreground">{m.account_approval_description()}</p>
+				</div>
+			{/if}
+			{#if data.canAccessApp && data.oauthQuery}
+				<Button href={continuation}>{m.oauth_continue()}</Button>
+			{/if}
 			<div class="flex flex-wrap gap-2">
-				<Button onclick={addPasskey} disabled={pending}>
-					{m.add_passkey()}
-				</Button>
+				{#if data.canAccessApp}
+					<Button onclick={addPasskey} disabled={pending}>{m.add_passkey()}</Button>
+				{:else}
+					<Button onclick={() => run(() => refreshAll())} disabled={pending}>
+						{m.account_check_approval()}
+					</Button>
+				{/if}
 				<Button onclick={signOut} disabled={pending} variant="outline">
 					{m.sign_out()}
 				</Button>
@@ -146,7 +163,7 @@
 		{/if}
 	</Card.Content>
 </Card.Root>
-{#if data.user}
+{#if data.canManageUsers}
 	<AnafConnection connection={data.anaf} result={form?.anafResult} />
 	{#if data.anaf.environment}
 		<AnafSync

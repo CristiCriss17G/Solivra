@@ -8,6 +8,16 @@ Only use subagents if the user explicitly requests them.
 
 ---
 
+## Code and workflow preferences
+
+- Prefer named function declarations for reusable or nontrivial logic. Use short inline callbacks when they are clearer. Keep ternaries to one level and use named helpers or control flow for nested decisions.
+- Use Drizzle query builders for production reads and writes. Keep database-specific expressions narrow and typed. Reserve whole SQL statements and direct D1 calls for test fixtures and verification.
+- Compose installed shadcn-svelte primitives before creating controls. Use SvelteKit `use:enhance` for page-action forms that support progressive enhancement. Better Auth client calls can manage their own UI state.
+- Use top-level `waitUntil` from `cloudflare:workers` for authorized background work. Keep auth and external credentials server-side and exclude secrets, tokens and sensitive query parameters from logs.
+- Keep HTTP handlers, page actions and MCP tools thin. Resolve the caller from the session or verified bearer token, then call the same server-side service. Put record-level access checks, validation and mutations in that service. Test the service directly and cover the transport's authorization boundary.
+- Generate or apply migrations only when requested. Use the existing schema, generation scripts and Bun lockfile. Fix applicable Oxlint findings with the project's `oxlint --fix`, then run lint and targeted checks.
+- Use GitNexus for relationships and impact when the checkout is indexed, Serena for focused symbol work, and targeted searches to corroborate missing graph edges. Keep this guidance outside generated index blocks.
+
 You are able to use the Svelte MCP server, where you have access to comprehensive Svelte 5 and SvelteKit documentation. Here's how to use the available tools effectively:
 
 ## Available Svelte MCP Tools:

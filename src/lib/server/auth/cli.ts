@@ -9,6 +9,7 @@ export const auth = betterAuth(
 		'schema-generation-only-no-runtime-access',
 		async () => {
 			throw new Error('Schema generation cannot send email');
-		}
+		},
+		true
 	)
 );
