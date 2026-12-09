@@ -38,6 +38,7 @@
 	};
 	const errorText = {
 		document_expired: m.anaf_document_expired,
+		entity_required: m.anaf_entity_required,
 		forbidden: m.anaf_forbidden,
 		invalid_batch: () => m.anaf_batch_limit({ count: connection.batchLimit }),
 		invalid_cif: m.anaf_invalid_cif,

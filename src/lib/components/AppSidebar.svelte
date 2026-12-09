@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Building2 from '@lucide/svelte/icons/building-2';
 	import House from '@lucide/svelte/icons/house';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
@@ -17,14 +18,15 @@
 	}: {
 		canAccessApp: boolean;
 		canManageUsers: boolean;
-		section: 'account' | 'home' | 'invoices' | 'users';
+		section: 'account' | 'entities' | 'home' | 'invoices' | 'users';
 	} = $props();
 	const sidebar = Sidebar.useSidebar();
 	const links = $derived([
 		...(canAccessApp
 			? [
 					{ href: resolve('/'), icon: House, label: m.home, section: 'home' },
-					{ href: resolve('/invoices'), icon: ReceiptText, label: m.invoices, section: 'invoices' }
+					{ href: resolve('/invoices'), icon: ReceiptText, label: m.invoices, section: 'invoices' },
+					{ href: resolve('/entities'), icon: Building2, label: m.entities, section: 'entities' }
 				]
 			: []),
 		{ href: resolve('/account'), icon: KeyRound, label: m.account, section: 'account' },

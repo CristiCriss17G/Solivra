@@ -56,13 +56,15 @@ The list fetches the last 30 days. **Descarcă ZIP** downloads the original ANAF
 
 For a read-only trial against ANAF production, add `ANAF_ENV=prod` in `.env.anaf-dev` and restart `bun run dev:anaf`. In Account, confirm **Mediu ANAF · Producție**, list an authorized CIF with a recent invoice, then download its ZIP. Set `ANAF_ENV=test` or remove the variable to return to the test environment. Both listing and download use the same setting.
 
-For a received or issued invoice, select **Previzualizează factura** to see its issuer and recipient names, fiscal IDs when present, and invoice details. **Importă în Solivra** saves the original ZIP in `FILES` and the invoice summary in `DB`. Open **Facturi** to filter by CIF and direction or download the saved ZIP. Imports are unique per Solivra account, ANAF environment, CIF and message ID. The import currently reads UBL invoices and credit notes.
+For a received or issued invoice from a tracked entity, select **Previzualizează factura** to see its issuer and recipient names, fiscal IDs when present, and invoice details. **Importă în Solivra** saves the original ZIP in `FILES` and the invoice summary in `DB`. Open **Facturi** to filter by CIF and direction or download the saved ZIP. Approved users share the same invoices. Imports are unique per tracked entity and ANAF message ID. The import currently reads UBL invoices and credit notes.
 
 Select up to 10 invoices for one CIF and choose **Importă selecția** to import them in one operation. The result identifies each imported, already imported, or failed document. Retry the failed documents that remain selected, or use the individual preview before confirming its import.
 
 Imports save the invoice line items with the summary. In **Facturi**, open **Detalii** to view the names, codes, quantities, units, prices, net amounts and VAT rates found in the XML. For invoices imported before this feature, use **Importă pozițiile din ZIP** in the details to read the saved archive.
 
-In **Cont → CUI-uri urmărite**, add a CIF with access in the active ANAF environment and choose **Sincronizează acum**. The first scan covers the past 30 days. Each new scan starts one day before the end of the last completed scan and skips invoices already in Solivra. Each run checks one ANAF page and attempts up to 10 queued invoices. Run it again when pages or invoices remain. Followed CIFs and pending invoices are stored separately per account and ANAF environment.
+In **Entități**, an approved administrator can add a CUI. Solivra looks up its fiscal name and address at ANAF, verifies access in the active e-Factura environment, and associates the entity with that administrator's connection. If authorization is required, the certificate flow resumes entity registration after the callback. Approved accounts see the same entities and their invoices. Re-add the CUI to import it into the shared area when starting with prototype data.
+
+The initial scan starts automatically and covers the e-Factura history available in its 60-day window. Each subsequent scan overlaps the previous completed scan by a day to catch late changes and skips invoices already imported. Scan progress and pending downloads are saved. Use **Continuă sincronizarea** if more pages or downloads remain after a Worker run. For now, synchronization after the initial run is started by an administrator from **Entități**.
 
 ### Turnstile
 

@@ -11,7 +11,7 @@ export async function GET({ locals, params }: Parameters<RequestHandler>[0]) {
 	if (!locals.user) return new Response(null, { headers: privateHeaders, status: 401 });
 	if (!z.uuid().safeParse(params.id).success)
 		return new Response(null, { headers: privateHeaders, status: 404 });
-	const record = await getSavedArchive(env.DB, locals.user.id, params.id);
+	const record = await getSavedArchive(env.DB, locals.user, params.id);
 	if (!record) return new Response(null, { headers: privateHeaders, status: 404 });
 	const file = await env.FILES.get(record.archiveKey);
 	if (!file) return new Response(null, { headers: privateHeaders, status: 404 });

@@ -17,10 +17,17 @@
 
 	let { children, data }: LayoutProps = $props();
 	let section = $derived(activeSection(page.route.id));
-	const sectionTitles = { account: m.account, home: m.home, invoices: m.invoices, users: m.users };
+	const sectionTitles = {
+		account: m.account,
+		entities: m.entities,
+		home: m.home,
+		invoices: m.invoices,
+		users: m.users
+	};
 
 	function activeSection(route: null | string): keyof typeof sectionTitles {
 		if (route === '/account') return 'account';
+		if (route === '/entities') return 'entities';
 		if (route?.startsWith('/invoices')) return 'invoices';
 		if (route === '/users') return 'users';
 		return 'home';

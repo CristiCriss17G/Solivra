@@ -1,0 +1,74 @@
+import { and, count, eq } from 'drizzle-orm';
+
+import type { AnafEntityRegistration } from '../db/anaf.schema.js';
+import type { getAnafConfig } from './config.js';
+
+import { isAdmin, isApproved } from '../auth/access.js';
+import { anafEntity, anafEntityPendingInvoice } from '../db/entity.schema.js';
+import { getDb } from '../db/index.js';
+import { listMessagePage } from './client.js';
+import { createAnafRequest } from './storage.js';
+
+type Config = NonNullable<ReturnType<typeof getAnafConfig>>;
+type EntityKey = Pick<AnafEntityRegistration, 'cif' | 'environment'>;
+
+export async function findEntityId(binding: D1Database, { cif, environment }: EntityKey) {
+	const [row] = await getDb(binding)
+		.select({ id: anafEntity.id })
+		.from(anafEntity)
+		.where(and(eq(anafEntity.cif, cif), eq(anafEntity.environment, environment)))
+		.limit(1);
+	return row?.id;
+}
+
+export async function listEntities(binding: D1Database, viewer: App.Locals['user']) {
+	if (!isApproved(viewer)) return [];
+	const rows = await getDb(binding)
+		.select({
+			address: anafEntity.address,
+			cif: anafEntity.cif,
+			connectionUserId: anafEntity.connectionUserId,
+			environment: anafEntity.environment,
+			id: anafEntity.id,
+			lastScannedAt: anafEntity.lastScannedAt,
+			name: anafEntity.name,
+			pending: count(anafEntityPendingInvoice.messageId),
+			registrationNumber: anafEntity.registrationNumber,
+			runUntil: anafEntity.runUntil,
+			scanPage: anafEntity.scanPage,
+			syncError: anafEntity.syncError
+		})
+		.from(anafEntity)
+		.leftJoin(anafEntityPendingInvoice, eq(anafEntity.id, anafEntityPendingInvoice.entityId))
+		.groupBy(anafEntity.id)
+		.orderBy(anafEntity.name, anafEntity.environment);
+	const now = Date.now();
+	return rows.map(({ connectionUserId, runUntil, scanPage, ...row }) => ({
+		...row,
+		inProgress: scanPage !== null || row.pending > 0,
+		ownsConnection: connectionUserId === viewer?.id,
+		running: runUntil !== null && runUntil > now
+	}));
+}
+
+export async function registerEntity(
+	binding: D1Database,
+	actor: App.Locals['user'],
+	entity: AnafEntityRegistration,
+	config: Config
+) {
+	if (!actor || !isAdmin(actor) || entity.environment !== config.environment) return;
+	if (await findEntityId(binding, entity)) return;
+
+	const request = createAnafRequest(binding, actor.id, config);
+	const end = Date.now() - 5_000;
+	await request((token) =>
+		listMessagePage(token, entity.environment, entity.cif, end - 86_400_000, end, 1)
+	);
+	const [created] = await getDb(binding)
+		.insert(anafEntity)
+		.values({ ...entity, connectionUserId: actor.id, id: crypto.randomUUID() })
+		.onConflictDoNothing({ target: [anafEntity.environment, anafEntity.cif] })
+		.returning({ id: anafEntity.id });
+	return created?.id;
+}

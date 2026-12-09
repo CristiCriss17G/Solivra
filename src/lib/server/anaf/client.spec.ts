@@ -1,8 +1,63 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { downloadMessage, listMessagePage, listMessages, refreshAccessToken } from './client.js';
+import {
+	downloadMessage,
+	listMessagePage,
+	listMessages,
+	lookupTaxpayer,
+	normalizeEntityCif,
+	refreshAccessToken
+} from './client.js';
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('ANAF taxpayer registry', () => {
+	it('looks up the CUI using the date in Romania and reads only the matching record', async () => {
+		const fetch = vi.fn().mockResolvedValue(
+			Response.json({
+				found: [
+					{
+						date_generale: {
+							adresa: ' Galați ',
+							cui: '12345678',
+							denumire: ' Atelier Test ',
+							nrRegCom: ''
+						}
+					}
+				],
+				notFound: []
+			})
+		);
+		vi.stubGlobal('fetch', fetch);
+		const cif = normalizeEntityCif('RO 0012345678');
+		expect(cif).toBe('12345678');
+		await expect(lookupTaxpayer('12345678', new Date('2026-12-01T22:30:00Z'))).resolves.toEqual({
+			address: 'Galați',
+			name: 'Atelier Test',
+			registrationNumber: null
+		});
+		expect(fetch).toHaveBeenCalledWith(
+			'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva',
+			expect.objectContaining({
+				body: '[{"cui":12345678,"data":"2026-12-02"}]',
+				method: 'POST',
+				redirect: 'manual'
+			})
+		);
+	});
+
+	it('distinguishes an unknown CUI from a malformed registry response', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi
+				.fn()
+				.mockResolvedValueOnce(Response.json({ found: [], notFound: [12345678] }))
+				.mockResolvedValueOnce(Response.json({ found: [], notFound: [] }))
+		);
+		await expect(lookupTaxpayer('12345678')).resolves.toBeUndefined();
+		await expect(lookupTaxpayer('12345678')).rejects.toMatchObject({ reason: 'response' });
+	});
+});
 
 describe('RO e-Factura', () => {
 	it('reads the pagination metadata and keeps the selected time window', async () => {

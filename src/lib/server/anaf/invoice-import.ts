@@ -39,7 +39,7 @@ export async function importInvoiceBatch(
 	ids: string[],
 	messages: Message[]
 ) {
-	const imported = await importedMessageIds(binding, scope, [
+	const imported = await importedMessageIds(binding, scope.entityId, [
 		...new Set([...messages.map(({ id }) => id), ...ids])
 	]);
 	const byId = new Map(messages.map((message) => [message.id, message]));
@@ -75,27 +75,31 @@ export async function importVerifiedInvoice(
 	scope: InvoiceScope,
 	request: AnafRequest,
 	id: string,
-	direction: 'received' | 'sent'
+	direction: 'received' | 'sent',
+	timeout?: number
 ) {
 	return saveInvoice(
 		binding,
 		files,
 		{ ...scope, messageId: id },
 		direction,
-		await readInvoiceDocument(request, scope.environment, id)
+		await readInvoiceDocument(request, scope.environment, id, timeout)
 	);
 }
 
 export async function listImportableMessages(
 	binding: D1Database,
-	scope: InvoiceScope,
+	entityId: string | undefined,
 	messages: Message[]
 ) {
+	if (!entityId) {
+		return messages.map((message) => ({ ...message, canImport: false, imported: false }));
+	}
 	return markImported(
 		messages,
 		await importedMessageIds(
 			binding,
-			scope,
+			entityId,
 			messages.map(({ id }) => id)
 		)
 	);
@@ -104,9 +108,10 @@ export async function listImportableMessages(
 export async function readInvoiceDocument(
 	request: AnafRequest,
 	environment: InvoiceScope['environment'],
-	id: string
+	id: string,
+	timeout?: number
 ) {
-	const stream = await request((token) => downloadMessage(token, environment, id));
+	const stream = await request((token) => downloadMessage(token, environment, id, timeout));
 	let bytes: Awaited<ReturnType<typeof collectInvoiceArchive>>;
 	try {
 		bytes = await collectInvoiceArchive(stream);

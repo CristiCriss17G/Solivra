@@ -11,10 +11,11 @@ import {
 	anafListDays,
 	createAuthorizeUrl,
 	listMessages,
-	normalizeCif,
+	normalizeEntityCif,
 	testConnection
 } from '#lib/server/anaf/client.js';
 import { getAnafConfig, getAnafContext } from '#lib/server/anaf/config.js';
+import { findEntityId } from '#lib/server/anaf/entities.js';
 import {
 	importInvoiceBatch,
 	invoiceBatchLimit,
@@ -26,20 +27,12 @@ import {
 	createAnafRequest,
 	getConnectionStatus
 } from '#lib/server/anaf/storage.js';
-import {
-	addWatchedCif,
-	AnafWatchError,
-	listWatchedCifs,
-	removeWatchedCif,
-	syncWatchedCif
-} from '#lib/server/anaf/sync.js';
 import { isAdmin } from '#lib/server/auth/access.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
 const callbackStatus = z.enum(['connected', 'cancelled', 'failed', 'invalid']);
 const batchSelection = z.array(anafDownloadId).min(1).max(invoiceBatchLimit);
-const watchId = z.uuid();
 
 export async function load({ locals, setHeaders, url }: Parameters<PageServerLoad>[0]) {
 	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
@@ -61,11 +54,7 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 		linkError: url.searchParams.has('error'),
 		oauthQuery: auth ? signedOAuthQuery(url.searchParams) : undefined,
 		siteKey: PUBLIC_TURNSTILE_SITE_KEY,
-		user: user ? { email: user.email } : null,
-		watches:
-			config && user
-				? await listWatchedCifs(env.DB, { environment: config.environment, userId: user.id })
-				: []
+		user: user ? { email: user.email } : null
 	};
 }
 
@@ -79,19 +68,22 @@ export const actions = {
 		const context = requireAnafContext(locals);
 		const form = await request.formData();
 		const { environment } = context.config;
-		const cif = normalizeCif(form.get('cif'));
+		const cif = normalizeEntityCif(form.get('cif'));
 		if (!cif) return fail(400, { anafResult: { kind: 'error', reason: 'invalid_cif' } as const });
 		if (form.get('environment') !== environment)
 			return fail(409, { anafResult: { kind: 'error', reason: 'relist' } as const });
 		const selection = batchSelection.safeParse([...new Set(form.getAll('ids'))]);
 		if (!selection.success)
 			return fail(400, { anafResult: { kind: 'error', reason: 'invalid_batch' } as const });
+		const entityId = await findEntityId(env.DB, { cif, environment });
+		if (!entityId)
+			return fail(409, { anafResult: { kind: 'error', reason: 'entity_required' } as const });
 		return runAnafCheck(context, async (anaf) => {
 			const messages = await anaf((token) => listMessages(token, environment, cif));
 			const batch = await importInvoiceBatch(
 				env.DB,
 				env.FILES,
-				{ cif, environment, userId: context.userId },
+				{ cif, entityId, environment, userId: context.userId },
 				anaf,
 				selection.data,
 				messages
@@ -109,10 +101,11 @@ export const actions = {
 	},
 	listAnaf: async ({ locals, request }) => {
 		const context = requireAnafContext(locals);
-		const cif = normalizeCif((await request.formData()).get('cif'));
+		const cif = normalizeEntityCif((await request.formData()).get('cif'));
 		if (!cif) return fail(400, { anafResult: { kind: 'error', reason: 'invalid_cif' } as const });
 
 		const { environment } = context.config;
+		const entityId = await findEntityId(env.DB, { cif, environment });
 		return runAnafCheck(context, async (anaf) => {
 			const messages = await anaf((token) => listMessages(token, environment, cif));
 			return {
@@ -121,63 +114,16 @@ export const actions = {
 					cif,
 					environment,
 					kind: 'messages',
-					messages: await listImportableMessages(
-						env.DB,
-						{ cif, environment, userId: context.userId },
-						messages
-					)
+					messages: await listImportableMessages(env.DB, entityId, messages)
 				} as const
 			};
-		});
-	},
-	syncAnafCif: async ({ locals, request }) => {
-		const { config, userId } = requireAnafContext(locals);
-		const form = await request.formData();
-		if (form.get('environment') !== config.environment) return watchEnvironmentChanged();
-		const id = watchId.safeParse(form.get('id')).data;
-		if (!id) return fail(404, { watchResult: { kind: 'error', reason: 'sync_missing' } as const });
-		return runWatchAction(async () => {
-			const sync = await syncWatchedCif(
-				env.DB,
-				env.FILES,
-				{ environment: config.environment, userId },
-				id,
-				createAnafRequest(env.DB, userId, config)
-			);
-			return { watchResult: { kind: 'synchronized', ...sync } as const };
 		});
 	},
 	testAnaf: ({ locals }) =>
 		runAnafCheck(requireAnafContext(locals), async (anaf) => {
 			await anaf(testConnection);
 			return { anafResult: { kind: 'reachable' } as const };
-		}),
-	unwatchAnafCif: async ({ locals, request }) => {
-		const { config, userId } = requireAnafContext(locals);
-		const form = await request.formData();
-		if (form.get('environment') !== config.environment) return watchEnvironmentChanged();
-		const id = watchId.safeParse(form.get('id')).data;
-		if (!id) return fail(404, { watchResult: { kind: 'error', reason: 'sync_missing' } as const });
-		return runWatchAction(async () => {
-			await removeWatchedCif(env.DB, { environment: config.environment, userId }, id);
-			return { watchResult: { kind: 'removed' } as const };
-		});
-	},
-	watchAnafCif: async ({ locals, request }) => {
-		const { config, userId } = requireAnafContext(locals);
-		const form = await request.formData();
-		if (form.get('environment') !== config.environment) return watchEnvironmentChanged();
-		const cif = normalizeCif(form.get('cif'));
-		if (!cif) return fail(400, { watchResult: { kind: 'error', reason: 'invalid_cif' } as const });
-		return runWatchAction(async () => {
-			const created = await addWatchedCif(
-				env.DB,
-				{ cif, environment: config.environment, userId },
-				createAnafRequest(env.DB, userId, config)
-			);
-			return { watchResult: { cif, created, kind: 'watched' } as const };
-		});
-	}
+		})
 } satisfies Actions;
 
 function requireAnafContext(locals: App.Locals) {
@@ -198,23 +144,4 @@ async function runAnafCheck<T>(
 		if (!(error instanceof AnafApiError)) throw error;
 		return fail(error.status, { anafResult: { kind: 'error', reason: error.reason } as const });
 	}
-}
-
-async function runWatchAction<T>(execute: () => Promise<T>) {
-	try {
-		return await execute();
-	} catch (error) {
-		if (error instanceof AnafApiError)
-			return fail(error.status, { watchResult: { kind: 'error', reason: error.reason } as const });
-		if (error instanceof AnafWatchError) {
-			return fail(error.reason === 'sync_busy' ? 409 : 404, {
-				watchResult: { kind: 'error', reason: error.reason } as const
-			});
-		}
-		throw error;
-	}
-}
-
-function watchEnvironmentChanged() {
-	return fail(409, { watchResult: { kind: 'error', reason: 'sync_environment' } as const });
 }

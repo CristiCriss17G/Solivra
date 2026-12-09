@@ -10,7 +10,7 @@ Prima versiune este **single-tenant** și pornește de la aproximativ doi utiliz
 
 Păstrăm proiectul SvelteKit cu TypeScript, Bun, shadcn-svelte, Better Auth și Cloudflare Workers. Prototipul are deja autentificarea, o PWA de bază, conectarea la ANAF cu certificat, listarea mesajelor e-Factura, descărcarea și interpretarea ZIP-urilor, importul facturilor și sincronizarea manuală a CUI-urilor urmărite. Există și infrastructura de bază pentru Web Push. [Funcționalitățile și configurarea prototipului](README.md)
 
-CUI-urile urmărite și facturile importate sunt acum asociate contului care le-a adăugat sau importat. Modelul de produs va asocia documentele entității comune, cu evidența separată a utilizatorului care a efectuat o acțiune și a conexiunii ANAF folosite. [Schema CUI-urilor urmărite](src/lib/server/db/anaf-sync.schema.ts) · [Schema facturilor](src/lib/server/db/invoice.schema.ts)
+Prototipul asocia CUI-urile urmărite și facturile importate contului care le-a adăugat sau le-a importat. Din etapa 2, importurile din aplicație sunt legate de entitatea comună, iar fiecare entitate păstrează asocierea cu propria conexiune ANAF. Datele experimentale rămân în baza locală, în afara listelor comune. [Schema entităților](src/lib/server/db/entity.schema.ts) · [Schema facturilor](src/lib/server/db/invoice.schema.ts)
 
 ## Interfață și PWA
 
@@ -66,7 +66,7 @@ După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului pr
 ## Ordinea de implementare
 
 1. **Accesul în aplicație.** Adăugăm Better Auth Admin, aprobarea conturilor și administrarea utilizatorilor în interfață. Verificăm cu un administrator și un utilizator că accesul începe doar după aprobare, inclusiv pentru accesul direct la rute și descărcări.
-2. **Entitățile comune.** Mutăm CUI-urile urmărite și evidența facturilor la nivelul entității, legăm fiecare CUI de conexiunea ANAF verificată și introducem formularul de adăugare după CUI. Inventariem datele experimentale înaintea migrării și stabilim ce preluăm. Verificăm aceeași vizibilitate pentru ambele roluri și dreptul fiecărui administrator de a adăuga cu propria conexiune.
+2. **Entitățile comune.** Mutăm CUI-urile urmărite și evidența facturilor la nivelul entității, legăm fiecare CUI de conexiunea ANAF verificată și introducem formularul de adăugare după CUI. Pentru datele experimentale pornim cu un import nou la adăugarea CUI-ului. Verificăm aceeași vizibilitate pentru ambele roluri și dreptul fiecărui administrator de a adăuga cu propria conexiune.
 3. **Fluxul complet de revizuire.** Refacem meniul și ecranele **De revizuit**, **Arhivă** și **Entități**. Legăm importul inițial și sincronizarea manuală de importul temporar, acceptare, refuz și expirare. Verificăm că importul unei entități noi acoperă întreaga perioadă disponibilă și preia facturile din ambele direcții, inclusiv de pe ultima pagină. Verificăm fluxul pe telefon și desktop, inclusiv decizii simultane și sincronizări repetate.
 4. **Sincronizare automată și push.** Integrăm cronul pentru scanare și curățare, apoi abonarea Web Push și notificările pentru facturi noi. Testăm handlerul programat în buildul Worker și verificăm pe o PWA instalată că o factură nouă poate fi deschisă din notificare. Repetăm aceeași scanare pentru a verifica deduplicarea.
 5. **PDF.** Adăugăm generarea din detaliile facturii și verificăm tipărirea cu documente pe mai multe pagini, totaluri și diacritice.
@@ -74,7 +74,6 @@ După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului pr
 
 ## Decizii de confirmat înaintea etapelor relevante
 
-- Primul administrator și ce date din prototip merită preluate. Dacă există importuri de păstrat, stabilim cu ce stare intră în noul flux.
-- Cine poate porni sincronizarea manuală și ce se întâmplă cu entitățile legate de conexiunea unui administrator care își pierde accesul la Solivra. Propunerea pentru reconectare este ca un alt administrator să poată prelua asocierea după ce își verifică accesul la CUI.
+- În etapa 2, administratorii pot porni sincronizarea manuală. Dacă administratorul a cărui conexiune este asociată își pierde accesul la Solivra, sincronizarea se oprește, iar facturile deja importate rămân vizibile. Rămâne de definit preluarea conexiunii de către un alt administrator după verificarea accesului la acel CUI.
 - Momentul de la care curg cele 60 de zile, frecvența cronului și dacă prima sincronizare notifică și pentru facturile găsite la importul inițial.
 - Ce stări de facturi expunem prin API și MCP și cum se acordă accesul fiecărei aplicații sau fiecărui agent.

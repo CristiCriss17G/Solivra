@@ -2,8 +2,17 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 import { session, user } from './auth.generated.js';
 
+export type AnafEntityRegistration = {
+	address: null | string;
+	cif: string;
+	environment: 'prod' | 'test';
+	name: string;
+	registrationNumber: null | string;
+};
+
 export const anafAuthorization = sqliteTable('anaf_authorization', {
 	clientId: text('client_id').notNull(),
+	entity: text('entity', { mode: 'json' }).$type<AnafEntityRegistration>(),
 	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
 	sessionId: text('session_id')
 		.primaryKey()

@@ -18,15 +18,14 @@
 <div class="flex flex-col gap-6">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{m.invoices()}</h1>
-		{#if data.canManageUsers}
-			<Button href={resolve('/account')} variant="outline">{m.invoice_back_to_anaf()}</Button>
-		{/if}
+		<Button href={resolve('/entities')} variant="outline">{m.entities()}</Button>
 	</div>
 	<form
 		method="get"
 		action={resolve('/invoices')}
 		class="grid max-w-3xl gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto] sm:items-end sm:gap-4"
 	>
+		{#if data.environment}<input type="hidden" name="environment" value={data.environment} />{/if}
 		<div class="grid min-w-0 gap-2">
 			<label class="text-sm font-medium" for="invoice-cif">{m.anaf_cif()}</label>
 			<Input

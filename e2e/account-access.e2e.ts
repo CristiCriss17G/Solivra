@@ -18,6 +18,7 @@ test('requires approval and applies access changes to existing sessions', async 
 		await signIn(member, email);
 		await expect(member.getByText('În așteptarea aprobării')).toBeVisible();
 		expect((await member.request.get('/invoices', { maxRedirects: 0 })).status()).toBe(303);
+		expect((await member.request.get('/entities', { maxRedirects: 0 })).status()).toBe(303);
 		expect((await member.request.get('/api/account/profile')).status()).toBe(403);
 		expect((await member.request.get('/api/anaf/invoices/test/archive')).status()).toBe(403);
 
@@ -41,6 +42,14 @@ test('requires approval and applies access changes to existing sessions', async 
 		await member.getByRole('button', { name: 'Filtrează' }).click();
 		await expect(member).toHaveURL((url) => url.searchParams.get('direction') === 'sent');
 		await expect(direction).toHaveValue('sent');
+		await member.getByRole('main').getByRole('link', { exact: true, name: 'Entități' }).click();
+		await expect(member.getByRole('heading', { name: 'Entități' })).toBeVisible();
+		await expect(member.getByRole('button', { name: 'Adaugă entitatea' })).toHaveCount(0);
+		const addEntity = await member.request.post('/entities?/add', {
+			form: { cif: '12345678' },
+			headers: { origin: baseURL ?? 'http://localhost:4173' }
+		});
+		expect(addEntity.status()).toBe(403);
 		expect((await member.request.get('/users')).status()).toBe(403);
 		expect((await member.request.get('/api/auth/admin/list-users')).status()).toBe(404);
 

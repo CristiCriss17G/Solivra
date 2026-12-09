@@ -1,6 +1,8 @@
+import { isNull } from 'drizzle-orm';
 import { integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 import { user } from './auth.generated.js';
+import { anafEntity } from './entity.schema.js';
 
 export const invoice = sqliteTable(
 	'invoice',
@@ -11,6 +13,7 @@ export const invoice = sqliteTable(
 		customerCif: text('customer_cif'),
 		customerName: text('customer_name'),
 		direction: text('direction', { enum: ['received', 'sent'] }).notNull(),
+		entityId: text('entity_id').references(() => anafEntity.id),
 		environment: text('environment', { enum: ['prod', 'test'] }).notNull(),
 		id: text('id').primaryKey(),
 		issueDate: text('issue_date').notNull(),
@@ -25,12 +28,10 @@ export const invoice = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' })
 	},
 	(table) => [
-		uniqueIndex('invoice_source_idx').on(
-			table.userId,
-			table.environment,
-			table.cif,
-			table.messageId
-		)
+		uniqueIndex('invoice_source_idx')
+			.on(table.userId, table.environment, table.cif, table.messageId)
+			.where(isNull(table.entityId)),
+		uniqueIndex('invoice_entity_source_idx').on(table.entityId, table.messageId)
 	]
 );
 

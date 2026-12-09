@@ -8,9 +8,10 @@ import {
 	anafDownloadId,
 	invoiceDirection,
 	listMessages,
-	normalizeCif
+	normalizeEntityCif
 } from '#lib/server/anaf/client.js';
 import { getAnafContext } from '#lib/server/anaf/config.js';
+import { findEntityId } from '#lib/server/anaf/entities.js';
 import { InvoiceArchiveError } from '#lib/server/anaf/invoice-archive.js';
 import { readInvoiceDocument } from '#lib/server/anaf/invoice-import.js';
 import {
@@ -27,7 +28,7 @@ const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const actions = {
 	confirm: async ({ locals, request }) => {
 		const form = await request.formData();
-		const { context, source } = readSource(locals, form);
+		const { context, source } = await readSource(locals, form);
 		const expectedDigest = digestSchema.safeParse(form.get('digest')).data;
 		if (!expectedDigest) return fail(400, { reason: 'invoice_changed' } as const);
 		if (await findImportedInvoice(env.DB, source)) return showInvoices('existing');
@@ -49,7 +50,7 @@ export const actions = {
 		});
 	},
 	preview: async ({ locals, request }) => {
-		const { context, source } = readSource(locals, await request.formData());
+		const { context, source } = await readSource(locals, await request.formData());
 		if (await findImportedInvoice(env.DB, source)) return showInvoices('existing');
 
 		return runImportAction(async () => ({
@@ -76,14 +77,16 @@ function invoicePreview(
 	};
 }
 
-function readSource(locals: App.Locals, form: FormData) {
+async function readSource(locals: App.Locals, form: FormData) {
 	const context = getAnafContext(locals);
 	if (!context) error(409);
 	const { config, userId } = context;
-	const cif = normalizeCif(form.get('cif'));
+	const cif = normalizeEntityCif(form.get('cif'));
 	const messageId = anafDownloadId.safeParse(form.get('id')).data;
 	if (!cif || !messageId || config.environment !== form.get('environment')) error(400);
-	return { context, source: { cif, environment: config.environment, messageId, userId } };
+	const entityId = await findEntityId(env.DB, { cif, environment: config.environment });
+	if (!entityId) error(409);
+	return { context, source: { cif, entityId, environment: config.environment, messageId, userId } };
 }
 
 async function readVerifiedInvoice(

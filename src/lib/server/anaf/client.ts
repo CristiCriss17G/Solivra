@@ -4,6 +4,7 @@ import { z } from 'zod';
 const authorizeEndpoint = 'https://logincert.anaf.ro/anaf-oauth2/v1/authorize';
 const tokenEndpoint = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 const helloEndpoint = 'https://api.anaf.ro/TestOauth/jaxrs/hello?name=Solivra';
+const registryEndpoint = 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva';
 export const anafListDays = 30;
 
 export const anafDownloadFailure = z.enum([
@@ -69,6 +70,26 @@ const paginatedMessages = messageList.extend({
 		.nullish()
 });
 const oauthError = z.object({ error: z.string() });
+const registryCif = z.union([z.number(), z.string()]).transform(Number);
+const registryEntry = z.object({
+	date_generale: z.object({
+		adresa: z.string().nullish(),
+		cui: registryCif,
+		denumire: z.string().trim().min(1),
+		nrRegCom: z.string().nullish()
+	})
+});
+const registryResponse = z.object({
+	found: z.array(registryEntry),
+	notFound: z.array(registryCif)
+});
+
+const registryDate = new Intl.DateTimeFormat('sv-SE', {
+	day: '2-digit',
+	month: '2-digit',
+	timeZone: 'Europe/Bucharest',
+	year: 'numeric'
+});
 
 export const anafDownloadId = z.string().regex(/^\d{1,32}$/);
 
@@ -87,13 +108,14 @@ export function createAuthorizeUrl({ clientId, redirectUri }: AnafConfig, state:
 export async function downloadMessage(
 	accessToken: string,
 	environment: AnafEnvironment,
-	id: string
+	id: string,
+	timeout = 60_000
 ) {
 	const url = efacturaUrl(environment, 'descarcare', { id });
 	const response = await fetchAnaf(
 		url,
 		{ headers: bearer(accessToken, 'application/zip, application/octet-stream, application/json') },
-		60_000
+		timeout
 	);
 	if (response.status !== 200 || !response.body) {
 		await response.body?.cancel();
@@ -140,7 +162,8 @@ export async function listMessagePage(
 	cif: string,
 	startTime: number,
 	endTime: number,
-	page: number
+	page: number,
+	timeout?: number
 ) {
 	const url = efacturaUrl(environment, 'listaMesajePaginatieFactura', {
 		cif,
@@ -150,7 +173,12 @@ export async function listMessagePage(
 	});
 	const result = paginatedMessages.safeParse(
 		parseJson(
-			await requestAnaf(url, { headers: bearer(accessToken, 'application/json') }, 1024 * 1024)
+			await requestAnaf(
+				url,
+				{ headers: bearer(accessToken, 'application/json') },
+				1024 * 1024,
+				timeout
+			)
 		)
 	);
 	if (!result.success) throw new AnafApiError('response');
@@ -175,9 +203,38 @@ export async function listMessages(accessToken: string, environment: AnafEnviron
 	return checkedMessages(result.data);
 }
 
+export async function lookupTaxpayer(cif: string, date = new Date()) {
+	const number = Number(cif);
+	const payload = await requestAnaf(
+		registryEndpoint,
+		{
+			body: JSON.stringify([{ cui: number, data: registryDate.format(date) }]),
+			headers: { accept: 'application/json', 'content-type': 'application/json' },
+			method: 'POST'
+		},
+		64 * 1024
+	);
+	const result = registryResponse.safeParse(parseJson(payload));
+	if (!result.success) throw new AnafApiError('response');
+	const entry = result.data.found.find(
+		({ date_generale }) => date_generale.cui === number
+	)?.date_generale;
+	if (entry)
+		return {
+			address: entry.adresa?.trim() || null,
+			name: entry.denumire,
+			registrationNumber: entry.nrRegCom?.trim() || null
+		};
+	if (!result.data.notFound.includes(number)) throw new AnafApiError('response');
+}
+
 export function normalizeCif(input: unknown) {
 	if (typeof input !== 'string') return;
 	return fiscalId.safeParse(input.trim().replace(/^RO\s*/i, '')).data;
+}
+
+export function normalizeEntityCif(input: unknown) {
+	return normalizeCif(input)?.replace(/^0+/, '') || undefined;
 }
 
 export function refreshAccessToken(
@@ -345,8 +402,13 @@ async function readText(body: null | ReadableStream<Uint8Array>, maxBytes: numbe
 	}
 }
 
-async function requestAnaf(url: string | URL, init: RequestInit, maxBytes: number) {
-	const response = await fetchAnaf(url, init);
+async function requestAnaf(
+	url: string | URL,
+	init: RequestInit,
+	maxBytes: number,
+	timeout?: number
+) {
+	const response = await fetchAnaf(url, init, timeout);
 	return readText(response.body, maxBytes);
 }
 

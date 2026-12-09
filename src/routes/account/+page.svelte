@@ -13,7 +13,6 @@
 	import type { PageProps } from './$types';
 
 	import AnafConnection from './AnafConnection.svelte';
-	import AnafSync from './AnafSync.svelte';
 
 	let { data, form }: PageProps = $props();
 	let email = $state('');
@@ -175,16 +174,6 @@
 		</Card.Content>
 	</Card.Root>
 	{#if data.canManageUsers}
-		<div class="grid min-w-0 gap-5">
-			<AnafConnection connection={data.anaf} result={form?.anafResult} />
-			{#if data.anaf.environment}
-				<AnafSync
-					connection={data.anaf.status}
-					environment={data.anaf.environment}
-					watches={data.watches}
-					result={form?.watchResult}
-				/>
-			{/if}
-		</div>
+		<AnafConnection connection={data.anaf} result={form?.anafResult} />
 	{/if}
 </div>

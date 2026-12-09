@@ -1,7 +1,11 @@
 import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
 import { Buffer } from 'node:buffer';
 
-import { anafAuthorization, anafConnection } from '../db/anaf.schema.js';
+import {
+	anafAuthorization,
+	anafConnection,
+	type AnafEntityRegistration
+} from '../db/anaf.schema.js';
 import { getDb } from '../db/index.js';
 import {
 	AnafApiError,
@@ -19,10 +23,16 @@ type Connection = typeof anafConnection.$inferSelect;
 type ConnectionConfig = { clientId: string; encryptionKey: string };
 type RefreshConfig = ConnectionConfig & Pick<AnafConfig, 'clientSecret'>;
 
-export async function beginAuthorization(binding: D1Database, sessionId: string, clientId: string) {
+export async function beginAuthorization(
+	binding: D1Database,
+	sessionId: string,
+	clientId: string,
+	entity: AnafEntityRegistration | null = null
+) {
 	const state = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
 	const values = {
 		clientId,
+		entity,
 		expiresAt: new Date(Date.now() + stateLifetimeMs),
 		stateHash: await hashState(state)
 	};
@@ -39,8 +49,8 @@ export async function consumeAuthorization(
 	clientId: string,
 	state: string
 ) {
-	if (!/^[\w-]{43}$/.test(state)) return false;
-	const result = await getDb(binding)
+	if (!/^[\w-]{43}$/.test(state)) return;
+	const [authorization] = await getDb(binding)
 		.delete(anafAuthorization)
 		.where(
 			and(
@@ -50,8 +60,8 @@ export async function consumeAuthorization(
 				gt(anafAuthorization.expiresAt, new Date())
 			)
 		)
-		.returning({ sessionId: anafAuthorization.sessionId });
-	return result.length === 1;
+		.returning({ entity: anafAuthorization.entity });
+	return authorization;
 }
 
 export function createAnafRequest(

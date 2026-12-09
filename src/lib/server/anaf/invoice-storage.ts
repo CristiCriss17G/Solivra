@@ -1,15 +1,18 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 
 import type { parseInvoiceArchive } from './invoice-archive.js';
 
+import { isApproved } from '../auth/access.js';
 import { getDb } from '../db/index.js';
 import { invoice, invoiceItem } from '../db/invoice.schema.js';
 
 export type InvoiceScope = Omit<InvoiceSource, 'messageId'>;
-export type InvoiceSource = Pick<Invoice, 'cif' | 'environment' | 'messageId' | 'userId'>;
+export type InvoiceSource = Pick<Invoice, 'cif' | 'environment' | 'messageId' | 'userId'> & {
+	entityId: string;
+};
 type Invoice = typeof invoice.$inferSelect;
-type InvoiceFilters = Partial<Pick<Invoice, 'cif' | 'direction'>>;
+type InvoiceFilters = Partial<Pick<Invoice, 'cif' | 'direction' | 'environment'>>;
 type InvoiceItems = ReturnType<typeof parseInvoiceArchive>['document']['items'];
 
 const summary = {
@@ -32,29 +35,29 @@ export async function findImportedInvoice(binding: D1Database, source: InvoiceSo
 	const [existing] = await getDb(binding)
 		.select({ id: invoice.id })
 		.from(invoice)
-		.where(and(invoiceScope(source), eq(invoice.messageId, source.messageId)))
+		.where(and(eq(invoice.entityId, source.entityId), eq(invoice.messageId, source.messageId)))
 		.limit(1);
 	return existing;
 }
 
-export async function getImportedInvoice(binding: D1Database, userId: string, id: string) {
+export async function getImportedInvoice(
+	binding: D1Database,
+	viewer: App.Locals['user'],
+	id: string
+) {
+	if (!isApproved(viewer)) return;
 	const [record] = await getDb(binding)
 		.select(summary)
 		.from(invoice)
-		.where(and(eq(invoice.userId, userId), eq(invoice.id, id)))
+		.where(and(isNotNull(invoice.entityId), eq(invoice.id, id)))
 		.limit(1);
-	return record;
+	if (!record) return;
+	const items = record.itemCount === null ? [] : await getInvoiceItems(binding, id);
+	return { invoice: record, items };
 }
 
-export function getInvoiceItems(binding: D1Database, id: string) {
-	return getDb(binding)
-		.select()
-		.from(invoiceItem)
-		.where(eq(invoiceItem.invoiceId, id))
-		.orderBy(invoiceItem.position);
-}
-
-export async function getSavedArchive(binding: D1Database, userId: string, id: string) {
+export async function getSavedArchive(binding: D1Database, viewer: App.Locals['user'], id: string) {
+	if (!isApproved(viewer)) return;
 	const [record] = await getDb(binding)
 		.select({
 			archiveKey: invoice.archiveKey,
@@ -63,19 +66,19 @@ export async function getSavedArchive(binding: D1Database, userId: string, id: s
 			messageId: invoice.messageId
 		})
 		.from(invoice)
-		.where(and(eq(invoice.userId, userId), eq(invoice.id, id)))
+		.where(and(isNotNull(invoice.entityId), eq(invoice.id, id)))
 		.limit(1);
 	return record;
 }
 
-export async function importedMessageIds(binding: D1Database, source: InvoiceScope, ids: string[]) {
+export async function importedMessageIds(binding: D1Database, entityId: string, ids: string[]) {
 	const db = getDb(binding);
-	// Leave room for the three account and ANAF scope parameters in D1's 100-parameter limit.
+	// Leave room for the entity parameter in D1's 100-parameter limit.
 	const [first, ...rest] = chunks(ids, 90).map((part) =>
 		db
 			.select({ id: invoice.messageId })
 			.from(invoice)
-			.where(and(invoiceScope(source), inArray(invoice.messageId, part)))
+			.where(and(eq(invoice.entityId, entityId), inArray(invoice.messageId, part)))
 	);
 	if (!first) return new Set<string>();
 	const rows = await db.batch([first, ...rest]);
@@ -84,17 +87,19 @@ export async function importedMessageIds(binding: D1Database, source: InvoiceSco
 
 export function listImportedInvoices(
 	binding: D1Database,
-	userId: string,
-	{ cif, direction }: InvoiceFilters
+	viewer: App.Locals['user'],
+	{ cif, direction, environment }: InvoiceFilters
 ) {
+	if (!isApproved(viewer)) return [];
 	return getDb(binding)
 		.select(summary)
 		.from(invoice)
 		.where(
 			and(
-				eq(invoice.userId, userId),
+				isNotNull(invoice.entityId),
 				cif ? eq(invoice.cif, cif) : undefined,
-				direction ? eq(invoice.direction, direction) : undefined
+				direction ? eq(invoice.direction, direction) : undefined,
+				environment ? eq(invoice.environment, environment) : undefined
 			)
 		)
 		.orderBy(desc(invoice.issueDate), invoice.id);
@@ -113,9 +118,9 @@ export async function saveInvoice(
 		document: ReturnType<typeof parseInvoiceArchive>['document'];
 	}
 ) {
-	const { cif, environment, messageId, userId } = source;
+	const { entityId, messageId } = source;
 	const sourceHash = createHash('sha256')
-		.update(JSON.stringify([userId, environment, cif, messageId]))
+		.update(JSON.stringify([entityId, messageId]))
 		.digest('hex');
 	const archiveHash = createHash('sha256').update(bytes).digest('hex');
 	const archiveKey = `invoices/${sourceHash}/${archiveHash}.zip`;
@@ -153,15 +158,17 @@ export async function saveInvoice(
 
 export async function saveInvoiceItems(
 	binding: D1Database,
-	userId: string,
+	viewer: App.Locals['user'],
 	id: string,
 	items: InvoiceItems
 ) {
+	const record = await getSavedArchive(binding, viewer, id);
+	if (!record || record.itemCount !== null) return;
 	const db = getDb(binding);
 	const update = db
 		.update(invoice)
 		.set({ itemCount: items.length })
-		.where(and(eq(invoice.userId, userId), eq(invoice.id, id), isNull(invoice.itemCount)));
+		.where(and(isNotNull(invoice.entityId), eq(invoice.id, id), isNull(invoice.itemCount)));
 	const inserts = itemInserts(db, id, items);
 	await db.batch([update, ...inserts]);
 }
@@ -173,12 +180,12 @@ function chunks<T>(values: T[], size: number) {
 	return result;
 }
 
-function invoiceScope({ cif, environment, userId }: InvoiceScope) {
-	return and(
-		eq(invoice.userId, userId),
-		eq(invoice.environment, environment),
-		eq(invoice.cif, cif)
-	);
+function getInvoiceItems(binding: D1Database, id: string) {
+	return getDb(binding)
+		.select()
+		.from(invoiceItem)
+		.where(eq(invoiceItem.invoiceId, id))
+		.orderBy(invoiceItem.position);
 }
 
 function itemInserts(db: ReturnType<typeof getDb>, id: string, items: InvoiceItems) {
