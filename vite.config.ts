@@ -1,4 +1,5 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { addWorkerExports } from '@oselvar/sveltekit-add-worker-exports';
 import { email } from '@svelte-plugin/email/vite';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { enhancedImages } from '@sveltejs/enhanced-img';
@@ -49,7 +50,8 @@ export default defineConfig(({ mode }) => {
 				csrf: { trustedOrigins: ['*'] },
 				experimental: { remoteFunctions: true },
 				version: { pollInterval: 60_000 }
-			})
+			}),
+			addWorkerExports({ entryPoint: 'src/lib/server/index.ts' })
 		],
 		server: {
 			watch: { ignored: ['**/.wrangler/state/**', '**/.wrangler/tmp/email/**'] },
