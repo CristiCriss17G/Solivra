@@ -4,7 +4,7 @@ import type { InvoiceScope } from './invoice-storage.js';
 import type { AnafRequest } from './storage.js';
 
 import { anafPendingInvoice, anafWatch } from '../db/anaf-sync.schema.js';
-import { createDb } from '../db/index.js';
+import { getDb } from '../db/index.js';
 import { anafDownloadId, anafListDays, invoiceDirection, listMessagePage } from './client.js';
 import {
 	batchFailure,
@@ -21,7 +21,7 @@ const scanAge = 60 * day - 5 * 60_000;
 const leaseDuration = 150_000;
 const runBudget = 25_000;
 
-type Database = ReturnType<typeof createDb>;
+type Database = ReturnType<typeof getDb>;
 type Watch = typeof anafWatch.$inferSelect;
 type WatchOwner = Pick<InvoiceScope, 'environment' | 'userId'>;
 
@@ -36,7 +36,7 @@ export async function addWatchedCif(
 	scope: InvoiceScope,
 	request: AnafRequest
 ) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	const [existing] = await db
 		.select({ id: anafWatch.id })
 		.from(anafWatch)
@@ -56,7 +56,7 @@ export async function addWatchedCif(
 }
 
 export function listWatchedCifs(binding: D1Database, owner: WatchOwner) {
-	return createDb(binding, { logQueries: false })
+	return getDb(binding)
 		.select({
 			cif: anafWatch.cif,
 			id: anafWatch.id,
@@ -71,7 +71,7 @@ export function listWatchedCifs(binding: D1Database, owner: WatchOwner) {
 }
 
 export async function removeWatchedCif(binding: D1Database, owner: WatchOwner, id: string) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	const condition = and(ownerScope(owner), eq(anafWatch.id, id));
 	const removed = await db
 		.delete(anafWatch)
@@ -87,7 +87,7 @@ export async function syncWatchedCif(
 	id: string,
 	request: AnafRequest
 ) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	const started = Date.now();
 	const runId = crypto.randomUUID();
 	const [watch] = await db

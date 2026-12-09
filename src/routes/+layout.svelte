@@ -17,11 +17,12 @@
 
 	let { children, data }: LayoutProps = $props();
 	let section = $derived(activeSection(page.route.id));
-	const sectionTitles = { account: m.account, home: m.home, invoices: m.invoices };
+	const sectionTitles = { account: m.account, home: m.home, invoices: m.invoices, users: m.users };
 
 	function activeSection(route: null | string): keyof typeof sectionTitles {
 		if (route === '/account') return 'account';
 		if (route?.startsWith('/invoices')) return 'invoices';
+		if (route === '/users') return 'users';
 		return 'home';
 	}
 </script>
@@ -37,29 +38,29 @@
 </svelte:head>
 
 <Sidebar.Provider open={data.sidebarOpen}>
-	<AppSidebar {section} />
-	<Sidebar.Inset>
-		<header class="flex h-16 items-center gap-3 border-b px-4 sm:px-7">
-			<Sidebar.Trigger aria-label={m.toggle_nav()} />
+	<AppSidebar {section} canAccessApp={data.canAccessApp} canManageUsers={data.canManageUsers} />
+	<Sidebar.Inset class="min-w-0">
+		<header class="flex h-16 items-center gap-3 border-b bg-background px-4 sm:px-6">
+			<Sidebar.Trigger class="size-11 sm:size-10" aria-label={m.toggle_nav()} />
 			<span class="text-sm font-medium">{sectionTitles[section]()}</span>
 			<div class="ms-auto flex gap-1" role="group" aria-label={m.language()}>
 				<Button
 					aria-label="Română"
 					aria-pressed={getLocale() === 'ro'}
 					variant={getLocale() === 'ro' ? 'secondary' : 'ghost'}
-					size="sm"
+					class="min-w-11"
 					onclick={() => void setLocale('ro')}>RO</Button
 				>
 				<Button
 					aria-label="English"
 					aria-pressed={getLocale() === 'en'}
 					variant={getLocale() === 'en' ? 'secondary' : 'ghost'}
-					size="sm"
+					class="min-w-11"
 					onclick={() => void setLocale('en')}>EN</Button
 				>
 			</div>
 		</header>
-		<div class="w-full max-w-4xl p-4 sm:p-8 lg:p-12">
+		<div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-9 lg:px-10 lg:py-11">
 			{@render children()}
 		</div>
 	</Sidebar.Inset>

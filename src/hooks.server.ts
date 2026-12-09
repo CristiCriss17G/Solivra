@@ -11,14 +11,14 @@ import { authCookiePrefix } from '#lib/auth/constants.js';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { initializeAdmin, isApproved } from '#lib/server/auth/access.js';
-import { createRuntimeAuth } from '#lib/server/auth/index.js';
+import { getRuntimeAuth } from '#lib/server/auth/index.js';
 import { rejectCrossOriginForm, withoutMachineCookies } from '#lib/server/auth/oauth-protocol.js';
 import logger from '#lib/server/observability/logger.js';
 
 async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 	if (building) return resolve(event);
 
-	const auth = createRuntimeAuth();
+	const auth = await getRuntimeAuth();
 	event.locals.auth = auth;
 	const routeId = event.route.id;
 	if (routeId === '/api/auth/[...auth]') {

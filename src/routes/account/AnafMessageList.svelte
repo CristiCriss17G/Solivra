@@ -107,7 +107,7 @@
 	{/if}
 	<ul class="divide-y rounded-md border">
 		{#each result.messages as message (message.id)}
-			<li class="flex flex-col gap-1 p-3 text-sm break-words">
+			<li class="flex flex-col gap-1 p-3 text-sm wrap-break-word">
 				<div class="flex items-center gap-2">
 					{#if message.canImport && !message.imported}
 						<input

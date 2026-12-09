@@ -2,11 +2,11 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 
 import { isApproved } from '#lib/server/auth/access.js';
-import { createDb } from '#lib/server/db/index.js';
+import { getDb } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema.js';
 
 export async function getAccountProfile(userId: string) {
-	const db = createDb(env.DB, { logQueries: false });
+	const db = getDb(env.DB);
 	const [profile] = await db
 		.select({
 			approvedAt: user.approvedAt,

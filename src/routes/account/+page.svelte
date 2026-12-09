@@ -96,81 +96,95 @@
 	}
 </script>
 
-<h1 class="mb-6 text-3xl font-semibold tracking-tight">{m.account()}</h1>
-<Card.Root class="max-w-lg">
-	<Card.Header>
-		{#if data.user}
-			<Card.Title>{m.signed_in()}</Card.Title>
-			<Card.Description>{data.user.email}</Card.Description>
-		{:else}
-			<Card.Title>{m.sign_in()}</Card.Title>
-			<Card.Description>{m.sign_in_description()}</Card.Description>
-		{/if}
-	</Card.Header>
-	<Card.Content class="grid gap-4">
-		{#if data.user}
-			{#if !data.canAccessApp}
-				<div role="status" class="grid gap-1">
-					<p class="font-medium">{m.account_approval_pending()}</p>
-					<p class="text-sm text-muted-foreground">{m.account_approval_description()}</p>
+<h1 class="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">{m.account()}</h1>
+<div
+	class={[
+		'grid items-start gap-5',
+		data.canManageUsers ? 'xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]' : 'max-w-xl'
+	]}
+>
+	<Card.Root>
+		<Card.Header>
+			{#if data.user}
+				<Card.Title>{m.signed_in()}</Card.Title>
+				<Card.Description class="wrap-anywhere">{data.user.email}</Card.Description>
+			{:else}
+				<Card.Title>{m.sign_in()}</Card.Title>
+				<Card.Description>{m.sign_in_description()}</Card.Description>
+			{/if}
+		</Card.Header>
+		<Card.Content class="grid gap-4">
+			{#if data.user}
+				{#if !data.canAccessApp}
+					<div
+						role="status"
+						class="grid gap-1 rounded-lg bg-accent px-4 py-3 text-accent-foreground"
+					>
+						<p class="font-medium">{m.account_approval_pending()}</p>
+						<p class="text-sm text-muted-foreground">{m.account_approval_description()}</p>
+					</div>
+				{/if}
+				{#if data.canAccessApp && data.oauthQuery}
+					<Button href={continuation}>{m.oauth_continue()}</Button>
+				{/if}
+				<div class="flex flex-wrap gap-3">
+					{#if data.canAccessApp}
+						<Button onclick={addPasskey} disabled={pending}>{m.add_passkey()}</Button>
+					{:else}
+						<Button onclick={() => run(() => refreshAll())} disabled={pending}>
+							{m.account_check_approval()}
+						</Button>
+					{/if}
+					<Button onclick={signOut} disabled={pending} variant="outline">
+						{m.sign_out()}
+					</Button>
+				</div>
+			{:else}
+				<form class="grid gap-4" method="post" onsubmit={requestLink}>
+					<div class="grid gap-2">
+						<label class="text-sm font-medium" for="email">{m.email_address()}</label>
+						<Input id="email" type="email" autocomplete="email" bind:value={email} required />
+					</div>
+					{#if data.siteKey}
+						<Turnstile
+							bind:this={widget}
+							bind:token
+							siteKey={data.siteKey}
+							action={magicLinkAction}
+							onError={showTurnstileError}
+						/>
+					{/if}
+					<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}>
+						{m.send_link()}
+					</Button>
+				</form>
+				<div class="grid gap-2 border-t pt-4 sm:auto-cols-fr sm:grid-flow-col">
+					<Button onclick={signInWithPasskey} disabled={pending} variant="outline">
+						{m.use_passkey()}
+					</Button>
+					{#if data.google}
+						<Button onclick={signInWithGoogle} disabled={pending} variant="outline">
+							{m.use_google()}
+						</Button>
+					{/if}
 				</div>
 			{/if}
-			{#if data.canAccessApp && data.oauthQuery}
-				<Button href={continuation}>{m.oauth_continue()}</Button>
+			{#if notice || data.linkError}
+				<p role="status" class="text-sm">{notice || m.auth_error()}</p>
 			{/if}
-			<div class="flex flex-wrap gap-2">
-				{#if data.canAccessApp}
-					<Button onclick={addPasskey} disabled={pending}>{m.add_passkey()}</Button>
-				{:else}
-					<Button onclick={() => run(() => refreshAll())} disabled={pending}>
-						{m.account_check_approval()}
-					</Button>
-				{/if}
-				<Button onclick={signOut} disabled={pending} variant="outline">
-					{m.sign_out()}
-				</Button>
-			</div>
-		{:else}
-			<form class="grid gap-3" method="post" onsubmit={requestLink}>
-				<label class="text-sm font-medium" for="email">
-					{m.email_address()}
-				</label>
-				<Input id="email" type="email" autocomplete="email" bind:value={email} required />
-				{#if data.siteKey}
-					<Turnstile
-						bind:this={widget}
-						bind:token
-						siteKey={data.siteKey}
-						action={magicLinkAction}
-						onError={showTurnstileError}
-					/>
-				{/if}
-				<Button type="submit" disabled={pending || Boolean(data.siteKey && !token)}>
-					{m.send_link()}
-				</Button>
-			</form>
-			<Button onclick={signInWithPasskey} disabled={pending} variant="outline">
-				{m.use_passkey()}
-			</Button>
-			{#if data.google}
-				<Button onclick={signInWithGoogle} disabled={pending} variant="outline">
-					{m.use_google()}
-				</Button>
+		</Card.Content>
+	</Card.Root>
+	{#if data.canManageUsers}
+		<div class="grid min-w-0 gap-5">
+			<AnafConnection connection={data.anaf} result={form?.anafResult} />
+			{#if data.anaf.environment}
+				<AnafSync
+					connection={data.anaf.status}
+					environment={data.anaf.environment}
+					watches={data.watches}
+					result={form?.watchResult}
+				/>
 			{/if}
-		{/if}
-		{#if notice || data.linkError}
-			<p role="status" class="text-sm">{notice || m.auth_error()}</p>
-		{/if}
-	</Card.Content>
-</Card.Root>
-{#if data.canManageUsers}
-	<AnafConnection connection={data.anaf} result={form?.anafResult} />
-	{#if data.anaf.environment}
-		<AnafSync
-			connection={data.anaf.status}
-			environment={data.anaf.environment}
-			watches={data.watches}
-			result={form?.watchResult}
-		/>
+		</div>
 	{/if}
-{/if}
+</div>

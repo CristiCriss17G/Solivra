@@ -2,7 +2,7 @@ import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
 import { Buffer } from 'node:buffer';
 
 import { anafAuthorization, anafConnection } from '../db/anaf.schema.js';
-import { createDb } from '../db/index.js';
+import { getDb } from '../db/index.js';
 import {
 	AnafApiError,
 	type AnafConfig,
@@ -26,7 +26,7 @@ export async function beginAuthorization(binding: D1Database, sessionId: string,
 		expiresAt: new Date(Date.now() + stateLifetimeMs),
 		stateHash: await hashState(state)
 	};
-	await createDb(binding)
+	await getDb(binding)
 		.insert(anafAuthorization)
 		.values({ sessionId, ...values })
 		.onConflictDoUpdate({ set: values, target: anafAuthorization.sessionId });
@@ -40,7 +40,7 @@ export async function consumeAuthorization(
 	state: string
 ) {
 	if (!/^[\w-]{43}$/.test(state)) return false;
-	const result = await createDb(binding)
+	const result = await getDb(binding)
 		.delete(anafAuthorization)
 		.where(
 			and(
@@ -110,7 +110,7 @@ export async function saveConnection(
 		refreshLease: null,
 		refreshUntil: null
 	};
-	await createDb(binding, { logQueries: false })
+	await getDb(binding)
 		.insert(anafConnection)
 		.values({ userId, ...values })
 		.onConflictDoUpdate({ set: values, target: anafConnection.userId });
@@ -167,7 +167,7 @@ async function getUsableToken(
 	config: RefreshConfig,
 	rejectedToken?: string
 ) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	for (let attempt = 0; attempt < 7; attempt++) {
 		const connection = await readConnection(binding, userId, config.clientId);
 		if (!connection || connection.reconnectRequired) throw new AnafApiError('token_rejected');
@@ -221,7 +221,7 @@ async function markReconnect(
 	clientId: string,
 	encryptedTokens: string
 ) {
-	await createDb(binding, { logQueries: false })
+	await getDb(binding)
 		.update(anafConnection)
 		.set({ reconnectRequired: true })
 		.where(
@@ -234,7 +234,7 @@ async function markReconnect(
 }
 
 async function readConnection(binding: D1Database, userId: string, clientId: string) {
-	const [connection] = await createDb(binding, { logQueries: false })
+	const [connection] = await getDb(binding)
 		.select()
 		.from(anafConnection)
 		.where(connectionFor(userId, clientId))
@@ -243,7 +243,7 @@ async function readConnection(binding: D1Database, userId: string, clientId: str
 }
 
 async function renewConnection(
-	db: ReturnType<typeof createDb>,
+	db: ReturnType<typeof getDb>,
 	userId: string,
 	config: RefreshConfig,
 	lease: string,

@@ -1,8 +1,15 @@
 import { dev } from '$app/env';
-import { drizzle } from 'drizzle-orm/d1';
+import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
 
 import { authRelations } from './auth.schema.js';
 
-export function createDb(binding: D1Database, { logQueries = dev } = {}) {
-	return drizzle(binding, { logger: logQueries, relations: authRelations });
+const databases = new WeakMap<D1Database, DrizzleD1Database<typeof authRelations>>();
+
+export function getDb(binding: D1Database) {
+	const existing = databases.get(binding);
+	if (existing) return existing;
+
+	const db = drizzle(binding, { logger: dev, relations: authRelations });
+	databases.set(binding, db);
+	return db;
 }

@@ -3,15 +3,35 @@
 	import { resolve } from '$app/paths';
 	import House from '@lucide/svelte/icons/house';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import Leaf from '@lucide/svelte/icons/leaf';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
+	import UsersRound from '@lucide/svelte/icons/users-round';
 
 	import logo from '#lib/assets/logo.svg';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import * as m from '#lib/paraglide/messages.js';
 
-	let { section }: { section: 'account' | 'home' | 'invoices' } = $props();
+	let {
+		canAccessApp,
+		canManageUsers,
+		section
+	}: {
+		canAccessApp: boolean;
+		canManageUsers: boolean;
+		section: 'account' | 'home' | 'invoices' | 'users';
+	} = $props();
 	const sidebar = Sidebar.useSidebar();
+	const links = $derived([
+		...(canAccessApp
+			? [
+					{ href: resolve('/'), icon: House, label: m.home, section: 'home' },
+					{ href: resolve('/invoices'), icon: ReceiptText, label: m.invoices, section: 'invoices' }
+				]
+			: []),
+		{ href: resolve('/account'), icon: KeyRound, label: m.account, section: 'account' },
+		...(canManageUsers
+			? [{ href: resolve('/users'), icon: UsersRound, label: m.users, section: 'users' }]
+			: [])
+	]);
 
 	function closeMobile() {
 		sidebar.setOpenMobile(false);
@@ -20,69 +40,53 @@
 	afterNavigate(closeMobile);
 </script>
 
-<Sidebar.Root mobileTitle={m.navigation()} mobileDescription={m.nav_description()}>
-	<Sidebar.Header class="px-5 py-5">
+<Sidebar.Root
+	collapsible="icon"
+	mobileTitle={m.navigation()}
+	mobileDescription={m.nav_description()}
+>
+	<Sidebar.Header class="px-4 pt-3 pb-5 group-data-[collapsible=icon]:px-0">
 		<a
-			href={resolve('/')}
+			aria-label="Solivra"
+			href={canAccessApp ? resolve('/') : resolve('/account')}
 			onclick={closeMobile}
-			class="flex items-center gap-3 font-semibold tracking-tight"
+			class="flex min-h-11 items-center gap-3 rounded-lg px-2 font-semibold group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:px-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 		>
-			<span
-				class="grid size-9 place-items-center rounded-lg border border-gray-300 bg-gray-100 dark:border-gray-700 dark:bg-gray-800"
-			>
-				<img src={logo} alt="Solivra" class="h-5 w-5" />
+			<span class="grid size-9 shrink-0 place-items-center rounded-lg bg-sidebar-accent">
+				<img src={logo} alt="" class="size-5" />
 			</span>
-			Solivra
+			<span class="group-data-[collapsible=icon]:hidden">Solivra</span>
 		</a>
 	</Sidebar.Header>
-	<Sidebar.Content class="px-3">
+	<Sidebar.Content class="px-4 group-data-[collapsible=icon]:px-0">
 		<nav aria-label={m.navigation()}>
-			<Sidebar.Menu>
-				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={section === 'home'}>
-						{#snippet child({ props })}
-							<a
-								{...props}
-								href={resolve('/')}
-								onclick={closeMobile}
-								aria-current={section === 'home' ? 'page' : undefined}
-							>
-								<House aria-hidden="true" />
-								{m.home()}
-							</a>
-						{/snippet}
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
-				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={section === 'invoices'}>
-						{#snippet child({ props })}
-							<a
-								{...props}
-								href={resolve('/invoices')}
-								onclick={closeMobile}
-								aria-current={section === 'invoices' ? 'page' : undefined}
-							>
-								<ReceiptText aria-hidden="true" />
-								{m.invoices()}
-							</a>
-						{/snippet}
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
-				<Sidebar.MenuItem>
-					<Sidebar.MenuButton isActive={section === 'account'}>
-						{#snippet child({ props })}
-							<a
-								{...props}
-								href={resolve('/account')}
-								onclick={closeMobile}
-								aria-current={section === 'account' ? 'page' : undefined}
-							>
-								<KeyRound aria-hidden="true" />
-								{m.account()}
-							</a>
-						{/snippet}
-					</Sidebar.MenuButton>
-				</Sidebar.MenuItem>
+			<Sidebar.Menu
+				class="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1"
+			>
+				{#each links as link (link.section)}
+					{@const label = link.label()}
+					<Sidebar.MenuItem>
+						<Sidebar.MenuButton
+							isActive={section === link.section}
+							tooltipContent={label}
+							tooltipContentProps={{ role: 'tooltip', sideOffset: 10 }}
+							class="min-h-11 gap-3 px-3 text-sm group-data-[collapsible=icon]:min-h-0 group-data-[collapsible=icon]:justify-center"
+						>
+							{#snippet child({ props })}
+								<a
+									{...props}
+									href={link.href}
+									onclick={closeMobile}
+									aria-current={section === link.section ? 'page' : undefined}
+									aria-label={label}
+								>
+									<link.icon aria-hidden="true" />
+									<span class="group-data-[collapsible=icon]:hidden">{label}</span>
+								</a>
+							{/snippet}
+						</Sidebar.MenuButton>
+					</Sidebar.MenuItem>
+				{/each}
 			</Sidebar.Menu>
 		</nav>
 	</Sidebar.Content>

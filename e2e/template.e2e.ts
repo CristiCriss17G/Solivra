@@ -40,8 +40,31 @@ test('closes the mobile sidebar after navigation', async ({ page }) => {
 	await page.getByRole('button', { name: 'Comută bara laterală' }).click();
 	const sidebar = page.getByRole('dialog', { name: 'Navigare' });
 	await expect(sidebar).toBeVisible();
-	await sidebar.getByRole('link', { name: 'Acasă' }).click();
+	await sidebar.getByRole('link', { name: 'Cont' }).click();
 	await expect(sidebar).toBeHidden();
 	await expect(page).toHaveURL('/account');
 	await expect(page.getByRole('heading', { exact: true, name: 'Cont' })).toBeVisible();
+});
+
+test('collapses the desktop sidebar to an accessible icon rail', async ({ page }) => {
+	await page.setViewportSize({ height: 900, width: 1440 });
+	await page.goto('/account');
+	const sidebar = page.locator('[data-slot="sidebar"][data-state]');
+	const toggle = page.getByRole('button', { name: 'Comută bara laterală' });
+	const account = sidebar.getByRole('link', { name: 'Cont' });
+	await expect(sidebar).toHaveAttribute('data-state', 'expanded');
+
+	await toggle.click();
+	await expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
+	await expect(sidebar.locator('[data-slot="sidebar-gap"]')).toHaveCSS('width', '48px');
+	await expect(account).toBeVisible();
+	await expect(account.getByText('Cont')).toBeHidden();
+	await page.keyboard.press('Shift+Tab');
+	await expect(account).toBeFocused();
+	await expect(page.getByRole('tooltip')).toHaveText('Cont');
+
+	await page.reload();
+	await expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
+	await toggle.click();
+	await expect(account.getByText('Cont')).toBeVisible();
 });

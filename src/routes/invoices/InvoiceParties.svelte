@@ -8,7 +8,7 @@
 {#snippet party(label: string, value: Party)}
 	<div class="flex min-w-0 flex-col gap-1">
 		<dt class="text-muted-foreground">{label}</dt>
-		<dd class="font-medium break-words">{value.name || '—'}</dd>
+		<dd class="font-medium wrap-break-word">{value.name || '—'}</dd>
 		{#if value.cif}<dd class="text-muted-foreground">CUI {value.cif}</dd>{/if}
 	</div>
 {/snippet}

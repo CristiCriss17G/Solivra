@@ -16,15 +16,25 @@ import { env, waitUntil } from 'cloudflare:workers';
 
 import { magicLinkAction } from '#lib/auth/constants.js';
 
-import { createDb } from '../db/index.js';
+import { getDb } from '../db/index.js';
 import * as schema from '../db/schema.js';
 import { sendMagicLink } from '../email/send.js';
 import { verifyTurnstile } from '../turnstile.js';
 import { createAuthOptions } from './options.js';
 
+type RuntimeAuth = {
+	auth: ReturnType<typeof createAuth>;
+	db: ReturnType<typeof getDb>;
+	settings: Settings;
+};
 type Settings = ReturnType<typeof getAuthSettings>;
 
-export function createAuth({ from, google, origin, secret, turnstileSecret }: Settings) {
+let readyAuth: RuntimeAuth | undefined;
+
+export function createAuth(
+	{ from, google, origin, secret, turnstileSecret }: Settings,
+	db: ReturnType<typeof getDb>
+) {
 	const options = createAuthOptions(origin, secret, ({ email, url }) =>
 		sendMagicLink(env.EMAIL, from, email, url)
 	);
@@ -35,7 +45,7 @@ export function createAuth({ from, google, origin, secret, turnstileSecret }: Se
 			...options.advanced,
 			backgroundTasks: { handler: (promise) => waitUntil(promise) }
 		},
-		database: drizzleAdapter(createDb(env.DB, { logQueries: false }), {
+		database: drizzleAdapter(db, {
 			provider: 'sqlite',
 			schema
 		}),
@@ -58,9 +68,17 @@ export function createAuth({ from, google, origin, secret, turnstileSecret }: Se
 	});
 }
 
-export function createRuntimeAuth() {
-	// Better Auth initializes asynchronously in the current Worker request.
-	return createAuth(getAuthSettings());
+export async function getRuntimeAuth() {
+	const db = getDb(env.DB);
+	const settings = getAuthSettings();
+	if (readyAuth?.db === db && sameSettings(readyAuth.settings, settings)) return readyAuth.auth;
+
+	const auth = createAuth(settings, db);
+	// An in-flight initialization belongs to the Worker request that started it.
+	await auth.$context;
+	if (readyAuth?.db === db && sameSettings(readyAuth.settings, settings)) return readyAuth.auth;
+	readyAuth = { auth, db, settings };
+	return auth;
 }
 
 function getAuthSettings() {
@@ -85,4 +103,15 @@ function getAuthSettings() {
 		secret: BETTER_AUTH_SECRET,
 		turnstileSecret: TURNSTILE_SECRET
 	};
+}
+
+function sameSettings(a: Settings, b: Settings) {
+	return (
+		a.from === b.from &&
+		a.google?.clientId === b.google?.clientId &&
+		a.google?.clientSecret === b.google?.clientSecret &&
+		a.origin === b.origin &&
+		a.secret === b.secret &&
+		a.turnstileSecret === b.turnstileSecret
+	);
 }

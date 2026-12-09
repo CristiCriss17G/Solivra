@@ -29,6 +29,10 @@ export const variables = defineEnvVars({
 	},
 	GOOGLE_CLIENT_ID: { schema: optionalString },
 	GOOGLE_CLIENT_SECRET: { schema: optionalString },
+	INITIAL_ADMIN_EMAIL: {
+		description: 'Verified sign-in address allowed to initialize the first approved admin.',
+		schema: z.email().optional()
+	},
 	ORIGIN: {
 		description: 'Required canonical app origin used by OAuth and passkeys.',
 		schema: optionalOrigin

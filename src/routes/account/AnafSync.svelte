@@ -58,7 +58,7 @@
 	}
 </script>
 
-<Card.Root class="mt-4 max-w-lg">
+<Card.Root>
 	<Card.Header>
 		<Card.Title>{m.anaf_sync_title()}</Card.Title>
 		{#if !canQuery}<Card.Description>{m.anaf_sync_connect()}</Card.Description>{/if}
@@ -73,8 +73,15 @@
 			>
 				<input type="hidden" name="environment" value={environment} />
 				<label for="watch-cif" class="text-sm font-medium">{m.anaf_sync_cif()}</label>
-				<div class="flex flex-wrap gap-2">
-					<Input id="watch-cif" name="cif" maxlength={16} required class="w-auto flex-1" />
+				<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+					<Input
+						id="watch-cif"
+						name="cif"
+						maxlength={16}
+						autocomplete="off"
+						spellcheck={false}
+						required
+					/>
 					<Button type="submit" disabled={pending}>{m.anaf_sync_follow()}</Button>
 				</div>
 			</form>
@@ -113,9 +120,9 @@
 			</div>
 		{/if}
 		{#if watches.length}
-			<ul class="divide-y rounded-md border">
+			<ul class="divide-y border-t">
 				{#each watches as watch (watch.id)}
-					<li class="flex flex-col gap-2 p-3">
+					<li class="flex flex-col gap-2 py-4 last:pb-0">
 						<p class="text-sm font-semibold">CUI {watch.cif}</p>
 						{#if watch.pending}<p class="text-xs text-muted-foreground">
 								{m.anaf_sync_pending({ count: watch.pending })}

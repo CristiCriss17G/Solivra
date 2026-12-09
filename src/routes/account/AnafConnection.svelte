@@ -69,7 +69,7 @@
 	}
 </script>
 
-<Card.Root class="mt-4 max-w-lg">
+<Card.Root>
 	<Card.Header>
 		<Card.Title>{m.anaf_title()}</Card.Title>
 		<Card.Description>{statusText[connection.status]()}</Card.Description>
@@ -102,16 +102,16 @@
 					method="post"
 					action={`${account}?/listAnaf`}
 					use:enhance={check}
-					class="flex flex-col gap-2"
+					class="grid gap-2 border-t pt-4"
 				>
 					<label for="anaf-cif" class="text-sm font-medium">{m.anaf_cif()}</label>
-					<div class="flex flex-wrap gap-2">
+					<div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
 						<Input
 							id="anaf-cif"
 							name="cif"
 							autocomplete="off"
+							spellcheck={false}
 							maxlength={16}
-							class="w-auto flex-1"
 							value={result?.kind === 'messages' ? result.cif : undefined}
 							aria-invalid={result?.kind === 'error' && result.reason === 'invalid_cif'}
 							aria-describedby="anaf-list-description"

@@ -7,6 +7,8 @@ import {
 	ORIGIN
 } from '$app/env/private';
 
+import { isAdmin } from '#lib/server/auth/access.js';
+
 export function getAnafConfig() {
 	if (
 		!ANAF_CLIENT_ID ||
@@ -28,6 +30,6 @@ export function getAnafConfig() {
 
 export function getAnafContext({ session, user }: App.Locals) {
 	const config = getAnafConfig();
-	if (!session || !user || !config) return;
+	if (!session || !user || !isAdmin(user) || !config) return;
 	return { config, sessionId: session.id, userId: user.id };
 }

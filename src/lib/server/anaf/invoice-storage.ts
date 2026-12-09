@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 import type { parseInvoiceArchive } from './invoice-archive.js';
 
-import { createDb } from '../db/index.js';
+import { getDb } from '../db/index.js';
 import { invoice, invoiceItem } from '../db/invoice.schema.js';
 
 export type InvoiceScope = Omit<InvoiceSource, 'messageId'>;
@@ -29,7 +29,7 @@ const summary = {
 };
 
 export async function findImportedInvoice(binding: D1Database, source: InvoiceSource) {
-	const [existing] = await createDb(binding, { logQueries: false })
+	const [existing] = await getDb(binding)
 		.select({ id: invoice.id })
 		.from(invoice)
 		.where(and(invoiceScope(source), eq(invoice.messageId, source.messageId)))
@@ -38,7 +38,7 @@ export async function findImportedInvoice(binding: D1Database, source: InvoiceSo
 }
 
 export async function getImportedInvoice(binding: D1Database, userId: string, id: string) {
-	const [record] = await createDb(binding, { logQueries: false })
+	const [record] = await getDb(binding)
 		.select(summary)
 		.from(invoice)
 		.where(and(eq(invoice.userId, userId), eq(invoice.id, id)))
@@ -47,7 +47,7 @@ export async function getImportedInvoice(binding: D1Database, userId: string, id
 }
 
 export function getInvoiceItems(binding: D1Database, id: string) {
-	return createDb(binding, { logQueries: false })
+	return getDb(binding)
 		.select()
 		.from(invoiceItem)
 		.where(eq(invoiceItem.invoiceId, id))
@@ -55,7 +55,7 @@ export function getInvoiceItems(binding: D1Database, id: string) {
 }
 
 export async function getSavedArchive(binding: D1Database, userId: string, id: string) {
-	const [record] = await createDb(binding, { logQueries: false })
+	const [record] = await getDb(binding)
 		.select({
 			archiveKey: invoice.archiveKey,
 			environment: invoice.environment,
@@ -69,7 +69,7 @@ export async function getSavedArchive(binding: D1Database, userId: string, id: s
 }
 
 export async function importedMessageIds(binding: D1Database, source: InvoiceScope, ids: string[]) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	// Leave room for the three account and ANAF scope parameters in D1's 100-parameter limit.
 	const [first, ...rest] = chunks(ids, 90).map((part) =>
 		db
@@ -87,7 +87,7 @@ export function listImportedInvoices(
 	userId: string,
 	{ cif, direction }: InvoiceFilters
 ) {
-	return createDb(binding, { logQueries: false })
+	return getDb(binding)
 		.select(summary)
 		.from(invoice)
 		.where(
@@ -125,7 +125,7 @@ export async function saveInvoice(
 	});
 	const { currency, customer, issueDate, items, number, supplier, total } = document;
 	const id = crypto.randomUUID();
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	const insert = db.insert(invoice).values({
 		...source,
 		archiveKey,
@@ -157,7 +157,7 @@ export async function saveInvoiceItems(
 	id: string,
 	items: InvoiceItems
 ) {
-	const db = createDb(binding, { logQueries: false });
+	const db = getDb(binding);
 	const update = db
 		.update(invoice)
 		.set({ itemCount: items.length })
@@ -181,7 +181,7 @@ function invoiceScope({ cif, environment, userId }: InvoiceScope) {
 	);
 }
 
-function itemInserts(db: ReturnType<typeof createDb>, id: string, items: InvoiceItems) {
+function itemInserts(db: ReturnType<typeof getDb>, id: string, items: InvoiceItems) {
 	// Twelve bound columns per item keep eight rows under D1's 100-parameter limit.
 	return chunks(items, 8).map((part) =>
 		db
