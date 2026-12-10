@@ -10,6 +10,7 @@ test('requires authentication and remembers the selected language', async ({ pag
 	await page.goto('/');
 	await expect(page).toHaveURL('/account');
 	await expect(page.getByRole('heading', { exact: true, name: 'Cont' })).toBeVisible();
+	await expect(page.locator('#svelte-announcer')).toBeAttached();
 
 	await page.getByRole('button', { name: 'English' }).click();
 	await expect(page.getByRole('heading', { exact: true, name: 'Account' })).toBeVisible();
@@ -37,6 +38,7 @@ test('serves the installable app assets', async ({ request }) => {
 test('closes the mobile sidebar after navigation', async ({ page }) => {
 	await page.setViewportSize({ height: 844, width: 390 });
 	await page.goto('/account');
+	await expect(page.locator('#svelte-announcer')).toBeAttached();
 	await page.getByRole('button', { name: 'Comută bara laterală' }).click();
 	const sidebar = page.getByRole('dialog', { name: 'Navigare' });
 	await expect(sidebar).toBeVisible();
@@ -49,6 +51,9 @@ test('closes the mobile sidebar after navigation', async ({ page }) => {
 test('collapses the desktop sidebar to an accessible icon rail', async ({ page }) => {
 	await page.setViewportSize({ height: 900, width: 1440 });
 	await page.goto('/account');
+	// The server-rendered toggle is visible before SvelteKit attaches its handlers.
+	const announcer = page.locator('#svelte-announcer');
+	await expect(announcer).toBeAttached();
 	const sidebar = page.locator('[data-slot="sidebar"][data-state]');
 	const toggle = page.getByRole('button', { name: 'Comută bara laterală' });
 	const account = sidebar.getByRole('link', { name: 'Cont' });
@@ -64,6 +69,7 @@ test('collapses the desktop sidebar to an accessible icon rail', async ({ page }
 	await expect(page.getByRole('tooltip')).toHaveText('Cont');
 
 	await page.reload();
+	await expect(announcer).toBeAttached();
 	await expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
 	await toggle.click();
 	await expect(account.getByText('Cont')).toBeVisible();

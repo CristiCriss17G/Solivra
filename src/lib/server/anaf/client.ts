@@ -5,7 +5,7 @@ const authorizeEndpoint = 'https://logincert.anaf.ro/anaf-oauth2/v1/authorize';
 const tokenEndpoint = 'https://logincert.anaf.ro/anaf-oauth2/v1/token';
 const helloEndpoint = 'https://api.anaf.ro/TestOauth/jaxrs/hello?name=Solivra';
 const registryEndpoint = 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva';
-export const anafListDays = 30;
+export const anafListDays = 60;
 
 export const anafDownloadFailure = z.enum([
 	'document_expired',

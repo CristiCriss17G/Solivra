@@ -12,11 +12,13 @@ import { defineConfig } from 'vitest/config';
 
 import { paraglideConfig } from './paraglide.config.js';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, isPreview, mode }) => {
 	const testing = process.env.VITEST === 'true';
 	const anafDev = mode === 'anaf-dev';
 	return {
 		devtools: testing ? false : { apply: 'serve', clientAuth: true },
+		// Playwright supplies test bindings without reading the developer's dotenv files.
+		envDir: !testing && mode === 'test' ? false : undefined,
 		optimizeDeps: {
 			// The initial scan can see a Paraglide facade left by the production build.
 			exclude: ['virtual:paraglide']
@@ -37,9 +39,10 @@ export default defineConfig(({ mode }) => {
 				adapter: testing
 					? undefined
 					: adapter({
-							platformProxy: {
-								remoteBindings: !['anaf-dev', 'email-preview', 'local-dev', 'test'].includes(mode)
-							}
+							persistState: { path: process.env.SOLIVRA_STATE_DIR ?? '.wrangler/state' },
+							remoteBindings:
+								!isPreview &&
+								!['anaf-dev', 'email-preview', 'local-dev', 'production', 'test'].includes(mode)
 						}),
 				compilerOptions: {
 					experimental: { async: true },
@@ -51,10 +54,13 @@ export default defineConfig(({ mode }) => {
 				experimental: { remoteFunctions: true },
 				version: { pollInterval: 60_000 }
 			}),
-			addWorkerExports({ entryPoint: 'src/lib/server/index.ts' })
+			// Keep the scheduled export in Worker builds without a second dev runtime.
+			command === 'build' && addWorkerExports({ entryPoint: 'src/lib/server/index.ts' })
 		],
 		server: {
-			watch: { ignored: ['**/.wrangler/state/**', '**/.wrangler/tmp/email/**'] },
+			watch: {
+				ignored: ['**/.cloudflare/**', '**/.wrangler/state/**', '**/.wrangler/tmp/email/**']
+			},
 			...(anafDev && {
 				host: 'localhost',
 				https: {

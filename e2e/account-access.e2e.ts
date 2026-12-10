@@ -4,6 +4,8 @@ import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 
+import { d1 } from '../cloudflare.config.ts';
+
 test.use({ locale: 'ro-RO' });
 
 test('requires approval and applies access changes to existing sessions', async ({
@@ -25,6 +27,7 @@ test('requires approval and applies access changes to existing sessions', async 
 		await signIn(admin, 'admin@example.com');
 		await admin.setViewportSize({ height: 844, width: 390 });
 		await admin.goto('/users');
+		await expect(admin.locator('#svelte-announcer')).toBeAttached();
 		const account = admin.getByRole('listitem').filter({ hasText: email });
 		await expect(account).toBeVisible();
 		expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -36,6 +39,7 @@ test('requires approval and applies access changes to existing sessions', async 
 		await expect(member.getByRole('button', { name: 'Adaugă o cheie de acces' })).toBeVisible();
 		await member.setViewportSize({ height: 844, width: 390 });
 		await member.goto('/invoices');
+		await expect(member.locator('#svelte-announcer')).toBeAttached();
 		await expect(member.getByRole('heading', { name: 'Facturi' })).toBeVisible();
 		const direction = member.getByLabel('Direcție');
 		await direction.selectOption('sent');
@@ -76,14 +80,14 @@ async function signIn(page: Page, email: string) {
 		'bun',
 		[
 			'run',
-			'wrangler',
+			'cf',
 			'd1',
-			'execute',
-			'DB',
+			'raw',
+			d1.development.id,
 			'--local',
 			'--persist-to',
-			'.wrangler/state/e2e',
-			'--command',
+			'.cloudflare/state/e2e',
+			'--sql',
 			query
 		],
 		{ stdio: 'pipe' }

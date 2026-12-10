@@ -5,10 +5,12 @@
 		"rewriteRelativeImportExtensions": true,
 		"checkJs": false,
 		"sourceMap": true,
-		"types": ["$app/types", "./worker-configuration.d.ts", "node"]
+		"types": ["$app/types", "node"]
 	},
 	"include": [
 		"src",
+		".cloudflare/types/index.d.ts",
+		"cloudflare.config.ts",
 		"vite.config.ts",
 		"playwright.config.ts",
 		"drizzle.config.ts",

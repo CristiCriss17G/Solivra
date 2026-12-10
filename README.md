@@ -4,6 +4,8 @@ SvelteKit 3 application for Cloudflare Workers with passwordless authentication.
 
 ## Get started
 
+Use Bun to run project scripts and Node.js for the `cf` CLI.
+
 ```sh
 bun install
 bun run db:migrate:local
@@ -19,21 +21,23 @@ Run `bun run test:unit` for Vitest, `bun run test:unit --project server` for Nod
 
 ## Cloudflare bindings
 
-| Binding | Use                                       | Configure before deployment                                                                        |
-| ------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `DB`    | D1 for Better Auth and application tables | Replace the example database UUID and set the database name.                                       |
-| `FILES` | R2 object storage                         | Set your bucket name. Add `"jurisdiction": "eu"` if the bucket was created in the EU jurisdiction. |
-| `EMAIL` | Transactional Email Sending               | Onboard the sending domain and use an address on that domain for `EMAIL_FROM_ADDRESS`.             |
+| Binding | Use                                       | Configure before deployment                                                            |
+| ------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `DB`    | D1 for Better Auth and application tables | Confirm the production and development database IDs.                                   |
+| `FILES` | R2 object storage                         | Confirm the bucket names and use `jurisdiction: 'eu'` for EU buckets.                  |
+| `EMAIL` | Transactional Email Sending               | Onboard the sending domain and use an address on that domain for `EMAIL_FROM_ADDRESS`. |
 
-Vite allows remote bindings in normal development. To connect a binding, configure its real resource and enable `remote: true` on that binding. D1 uses `preview_database_id` for remote development. Email preview and `dev:local` use local bindings.
+Normal development uses the separate development D1 database and R2 bucket from `cloudflare.config.ts`, with `dev.remote: true` on remote bindings. `dev:local`, `dev:anaf`, and `email:preview` simulate bindings. Local development keeps its existing state in `.wrangler/state`.
 
-Keep deployed nonsecret values in Wrangler's `vars`. List the secret names needed by the enabled features in `secrets.required` and set their values through Wrangler or the Cloudflare dashboard. Wrangler preview reads local values from `.dev.vars` or `.env` and exposes only names declared in those config sections. Vite loads `.env` and the selected mode's overrides. `bunfig.toml` disables Bun's automatic `.env` loading so those overrides take effect. Runtime environment validators live in `src/env.ts`. Run `bun run gen` after changing bindings, vars or required secret names.
+Declare deployed nonsecret values with `bindings.text(...)` and needed secret names with `bindings.secret()` in `cloudflare.config.ts`. Set secret values outside the config, for example in the Cloudflare dashboard. Vite loads `.env` and the selected mode's overrides. `bunfig.toml` disables Bun's automatic `.env` loading so those overrides take effect. Runtime environment validators live in `src/env.ts`. `bun run gen` regenerates Worker types under `.cloudflare/types`.
+
+`bun run build` emits production Worker Build Output under `.cloudflare/output`; `bun run deploy` builds and deploys through `cf`. `bun run preview` serves the last build with local bindings and the variables declared in that build's Worker config. To preview using the same local D1 database as `dev:local`, first run `bun run build --mode local-dev`, then `bun run preview --mode local-dev`.
 
 ## Passwordless authentication
 
-1. Copy `.env.example` to `.env` for local work. For a deployed Worker, set nonsecret values as Worker variables and secrets through Wrangler or the Cloudflare dashboard.
+1. Copy `.env.example` to `.env` for local work. Configure deployed Worker variables and secrets as described above.
 2. Run `bun run auth:schema` when you change the auth options or plugins. It regenerates the SQLite table definitions in `auth.generated.ts`. Relations live in `auth.schema.ts`, and the runtime uses the Drizzle V2 adapter for Drizzle ORM and Kit 1.0 RC. The generator runs without application secrets or a D1 binding.
-3. Apply the checked-in migrations with `bun run db:migrate:local` for local D1, `bun run db:migrate:dev` for `preview_database_id`, or `bun run db:migrate:prod` for `database_id`. Use `bun run db:generate` when the schema changes.
+3. Apply the checked-in migrations with `bun run db:migrate:local` for local D1, `bun run db:migrate:dev` for remote development, or `bun run db:migrate:prod` for production. The scripts use the existing Drizzle migration files and D1 IDs from `cloudflare.config.ts`. Use `bun run db:generate` when the schema changes.
 4. Set `ORIGIN` to the canonical origin without a trailing slash, `BETTER_AUTH_SECRET` to a high-entropy secret of at least 32 characters, and `EMAIL_FROM_ADDRESS` to your sender. Use `ORIGIN=http://localhost:5173` in `.env` for `dev` and `dev:local`. Put the HTTPS origin for `dev:anaf` in `.env.anaf-dev`.
 5. To add Google sign-in, set both Google credentials and register `<ORIGIN>/api/auth/callback/google` as a redirect URI in Google Cloud. Signed-in users can add a passkey on `/account`.
 
@@ -80,7 +84,7 @@ MCP is available when Better Auth is enabled. Its OAuth and JWKS tables are incl
 
 ## Logging
 
-Pino writes structured request logs with the route ID, method, status and duration. Use `PUBLIC_LOG_LEVEL` to set the threshold and `PUBLIC_LOG_PRETTY=true` to format logs in Vite development. Wrangler configures Workers Logs and Traces separately.
+Pino writes structured request logs with the route ID, method, status and duration. Use `PUBLIC_LOG_LEVEL` to set the threshold and `PUBLIC_LOG_PRETTY=true` to format logs in Vite development. Configure Workers Logs and Traces separately in `cloudflare.config.ts`.
 
 ## Web Push
 

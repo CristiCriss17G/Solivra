@@ -1,180 +1,189 @@
 {
-	"version": 2,
 	"skills": {
 		"better-auth-best-practices": {
-			"source": "better-auth/skills",
-			"sourceType": "github",
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+			"installMode": "copy",
 			"skillPath": "better-auth/best-practices/SKILL.md",
-			"computedHash": "0c30be0e118c2b7a0c4c57bd9e63bf110c7e420a79ec6ce7997153f3b1e066ee",
-			"installMode": "copy"
+			"source": "better-auth/skills",
+			"sourceType": "github"
 		},
 		"better-auth-security-best-practices": {
-			"source": "better-auth/skills",
-			"sourceType": "github",
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+			"installMode": "copy",
 			"skillPath": "security/SKILL.md",
-			"computedHash": "7a230edf3a24ce18162cb4379f59b6a19b8d24ca04db530609d0f15cede556dc",
-			"installMode": "copy"
+			"source": "better-auth/skills",
+			"sourceType": "github"
 		},
 		"cf-cli": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
+			"commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+			"computedHash": "b06da96c11553c2ff3a8c51d7eebc07afb334726ffae7ab3d92bf987b23ef596",
+			"installMode": "copy",
 			"skillPath": "skills/cf-cli/SKILL.md",
-			"computedHash": "2e05ef054a100c652513e6028ed478b16f7db01a4b397544bd20ced39a4591e9",
-			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"cloudflare": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
+			"commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+			"computedHash": "7c4edc8f7e4896325dc5ef8556c22b69003de5ab841d240988365159f75c8007",
+			"installMode": "copy",
 			"skillPath": "skills/cloudflare/SKILL.md",
-			"computedHash": "c87fdf5939f1c0b86dc895af18dbff1be369707fc3f1cd9cc038c3c3be5c694f",
-			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"cloudflare-email-service": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
-			"skillPath": "skills/cloudflare-email-service/SKILL.md",
-			"computedHash": "7c3d2a100a0cf9ff344c915ed32a8e335d3157db6943b130db104b6411f496bd",
 			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"computedHash": "7c3d2a100a0cf9ff344c915ed32a8e335d3157db6943b130db104b6411f496bd",
+			"installMode": "copy",
+			"skillPath": "skills/cloudflare-email-service/SKILL.md",
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"create-auth": {
-			"source": "better-auth/skills",
-			"sourceType": "github",
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
+			"installMode": "copy",
 			"skillPath": "better-auth/create-auth/SKILL.md",
-			"computedHash": "9a9b498bc144367b8e237233f89def63fb2bd69e8cafe173eaa58fe3a863cdc4",
-			"installMode": "copy"
+			"source": "better-auth/skills",
+			"sourceType": "github"
 		},
 		"find-skills": {
-			"source": "vercel-labs/skills",
-			"sourceType": "github",
-			"skillPath": "skills/find-skills/SKILL.md",
-			"computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
 			"commit": "57217cf86ba38148a57af9e90d14a4c049558330",
-			"installMode": "copy"
+			"computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+			"installMode": "copy",
+			"skillPath": "skills/find-skills/SKILL.md",
+			"source": "vercel-labs/skills",
+			"sourceType": "github"
 		},
 		"gitnexus-cli": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "ffbabe6ea652a4fa5e31ccfe117d6871b39b9414b00a949e1cbec1d3908b5ce4",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-cli/SKILL.md",
-			"computedHash": "c950cef4922c76b6b25fe25590d80e9d3bfffbad13654008be6b948c1f9489ba",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"gitnexus-debugging": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "892542b288c2b4d7dd578f773aa663afecb6a4c35a51bfbb2693aadbb84b43e1",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-debugging/SKILL.md",
-			"computedHash": "38d85f50b6e8c28bf2b2e4858fcf4de23dfc56dca7b3706998cde23e8347d76a",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"gitnexus-exploring": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "7bea86981732f58d9fa5d1a4c2246a038e6d9abe432f6d5e5f8d38c4e29f14eb",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-exploring/SKILL.md",
-			"computedHash": "7d53ad405ca135d118f2c0bf011d703648a3a64dab8e35b0a6fe9ddcef8a496f",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"gitnexus-guide": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "6939c345ce25ea35905e281562155a69eedba6dbecfc04ef814ea29129e92808",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-guide/SKILL.md",
-			"computedHash": "a712657d7a9f8636ed0b3bdc9450ec82c1952f9f80a620b9e1f7c12d38d9d86b",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"gitnexus-impact-analysis": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "0d30a688e5715363039582bcc61ad49291cf8dc02d8bac88fb6d1a2ad1aeb0bf",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-impact-analysis/SKILL.md",
-			"computedHash": "b6e7425f322936802f49b9874355c2340d7bf9776e5ca524aa782eb677dc9121",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"gitnexus-refactoring": {
-			"source": "abhigyanpatwari/GitNexus",
-			"sourceType": "github",
+			"commit": "3e5c5d6dd4b1211d3e6133cb5c1808dd56c3142f",
+			"computedHash": "40e9b1c244883fcc2b4ef73551e8f9fbb9d0e9994ec418e85b7b10b2b178bef6",
+			"installMode": "copy",
 			"skillPath": "gitnexus-claude-plugin/skills/gitnexus-refactoring/SKILL.md",
-			"computedHash": "1d0b974f9a7c9a3ed18da0146e77b382fabd615aaeac54bc77c600a385272a2e",
-			"installMode": "copy"
+			"source": "abhigyanpatwari/GitNexus",
+			"sourceType": "github"
 		},
 		"migrate-oxfmt": {
-			"source": "oxc-project/oxc",
-			"sourceType": "github",
-			"skillPath": ".agents/skills/migrate-oxfmt/SKILL.md",
-			"computedHash": "4e40d4e4cc2ce876ef468dd53a7cd62782d23f79d698f8902604af5c622d2db3",
 			"commit": "8d26af460809da12419b292ea489093f36358801",
-			"installMode": "copy"
+			"computedHash": "4e40d4e4cc2ce876ef468dd53a7cd62782d23f79d698f8902604af5c622d2db3",
+			"installMode": "copy",
+			"skillPath": ".agents/skills/migrate-oxfmt/SKILL.md",
+			"source": "oxc-project/oxc",
+			"sourceType": "github"
 		},
 		"migrate-oxlint": {
-			"source": "oxc-project/oxc",
-			"sourceType": "github",
+			"commit": "6313f723007d5ad6ed214a9cf471823453656b98",
+			"computedHash": "bb1371a15f1248a9a929cc4f5277a7dd5347d1e0ddb7fcbd7338176f268728f6",
+			"installMode": "copy",
 			"skillPath": ".agents/skills/migrate-oxlint/SKILL.md",
-			"computedHash": "a80950bd59f0c4370731be1a87c9d44863aba61f3f58175b2ba0b4dcf0c669ee",
-			"commit": "8d26af460809da12419b292ea489093f36358801",
-			"installMode": "copy"
+			"source": "oxc-project/oxc",
+			"sourceType": "github"
 		},
 		"performance-lint-rules": {
-			"source": "oxc-project/oxc",
-			"sourceType": "github",
-			"skillPath": ".agents/skills/performance-lint-rules/SKILL.md",
-			"computedHash": "5a18f84191cf2a3386637d55ed40cd65f7c77598f5a6b0af50e6cb425e08e36f",
 			"commit": "8d26af460809da12419b292ea489093f36358801",
-			"installMode": "copy"
+			"computedHash": "5a18f84191cf2a3386637d55ed40cd65f7c77598f5a6b0af50e6cb425e08e36f",
+			"installMode": "copy",
+			"skillPath": ".agents/skills/performance-lint-rules/SKILL.md",
+			"source": "oxc-project/oxc",
+			"sourceType": "github"
 		},
 		"shadcn-svelte": {
-			"source": "huntabyte/shadcn-svelte",
-			"sourceType": "github",
-			"skillPath": "skills/shadcn-svelte/SKILL.md",
-			"computedHash": "22a09d8fa8f7278d23467b167aed562b24810e1fee34da9cb2955375f8613cbf",
 			"commit": "bc58063f60b0944a7f9e08af29ffe1e3bfe5756d",
-			"installMode": "copy"
+			"computedHash": "22a09d8fa8f7278d23467b167aed562b24810e1fee34da9cb2955375f8613cbf",
+			"installMode": "copy",
+			"skillPath": "skills/shadcn-svelte/SKILL.md",
+			"source": "huntabyte/shadcn-svelte",
+			"sourceType": "github"
 		},
 		"svelte-code-writer": {
-			"source": "sveltejs/ai-tools",
-			"sourceType": "github",
-			"skillPath": "plugins/claude/svelte/skills/svelte-code-writer/SKILL.md",
-			"computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
 			"commit": "f9d22f2f7f7cd5e4596eef5d108a69ac8f0dd48d",
-			"installMode": "copy"
+			"computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
+			"installMode": "copy",
+			"skillPath": "plugins/claude/svelte/skills/svelte-code-writer/SKILL.md",
+			"source": "sveltejs/ai-tools",
+			"sourceType": "github"
 		},
 		"svelte-core-bestpractices": {
-			"source": "sveltejs/ai-tools",
-			"sourceType": "github",
-			"skillPath": "plugins/claude/svelte/skills/svelte-core-bestpractices/SKILL.md",
-			"computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
 			"commit": "f9d22f2f7f7cd5e4596eef5d108a69ac8f0dd48d",
-			"installMode": "copy"
+			"computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
+			"installMode": "copy",
+			"skillPath": "plugins/claude/svelte/skills/svelte-core-bestpractices/SKILL.md",
+			"source": "sveltejs/ai-tools",
+			"sourceType": "github"
 		},
 		"turnstile-spin": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
-			"skillPath": "skills/turnstile-spin/SKILL.md",
-			"computedHash": "2ec8b83caaba227444d0247df7b119a1beebff034472e1aebb511b28659d5adb",
 			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"computedHash": "2ec8b83caaba227444d0247df7b119a1beebff034472e1aebb511b28659d5adb",
+			"installMode": "copy",
+			"skillPath": "skills/turnstile-spin/SKILL.md",
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"web-perf": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
-			"skillPath": "skills/web-perf/SKILL.md",
-			"computedHash": "2716bf9bfafe4d8407b55c5213a143aea248686c4af92f8b43fc35327eaae41d",
 			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"computedHash": "2716bf9bfafe4d8407b55c5213a143aea248686c4af92f8b43fc35327eaae41d",
+			"installMode": "copy",
+			"skillPath": "skills/web-perf/SKILL.md",
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"workers-best-practices": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
-			"skillPath": "skills/workers-best-practices/SKILL.md",
-			"computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
 			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"computedHash": "7f941bbc549454872a4c7c261bf75a1ef7aaa69666bc85cec91e97cf40c11cc6",
+			"installMode": "copy",
+			"skillPath": "skills/workers-best-practices/SKILL.md",
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		},
 		"wrangler": {
-			"source": "cloudflare/skills",
-			"sourceType": "github",
-			"skillPath": "skills/wrangler/SKILL.md",
-			"computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
 			"commit": "ff191de7d903788eceaf516a514ae7d3b56b924a",
-			"installMode": "copy"
+			"computedHash": "182e370d8c26e6bcb896a57a63e6cab006b253b9278cc3515f7b9db2c4d07661",
+			"installMode": "copy",
+			"skillPath": "skills/wrangler/SKILL.md",
+			"source": "cloudflare/skills",
+			"sourceType": "github"
 		}
-	}
+	},
+	"version": 2
 }
