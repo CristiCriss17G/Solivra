@@ -1,4 +1,5 @@
 import { and, count, eq } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid';
 
 import type { AnafEntityRegistration } from '../db/anaf.schema.js';
 import type { getAnafConfig } from './config.js';
@@ -51,6 +52,19 @@ export async function listEntities(binding: D1Database, viewer: App.Locals['user
 	}));
 }
 
+export function listEntityOptions(binding: D1Database, viewer: App.Locals['user']) {
+	if (!isApproved(viewer)) return [];
+	return getDb(binding)
+		.select({
+			cif: anafEntity.cif,
+			environment: anafEntity.environment,
+			id: anafEntity.id,
+			name: anafEntity.name
+		})
+		.from(anafEntity)
+		.orderBy(anafEntity.name, anafEntity.environment, anafEntity.id);
+}
+
 export async function registerEntity(
 	binding: D1Database,
 	actor: App.Locals['user'],
@@ -60,14 +74,14 @@ export async function registerEntity(
 	if (!actor || !isAdmin(actor) || entity.environment !== config.environment) return;
 	if (await findEntityId(binding, entity)) return;
 
-	const request = createAnafRequest(binding, actor.id, config);
+	const request = createAnafRequest(getDb(binding), actor.id, config);
 	const end = Date.now() - 5_000;
 	await request((token) =>
 		listMessagePage(token, entity.environment, entity.cif, end - 86_400_000, end, 1)
 	);
 	const [created] = await getDb(binding)
 		.insert(anafEntity)
-		.values({ ...entity, connectionUserId: actor.id, id: crypto.randomUUID() })
+		.values({ ...entity, connectionUserId: actor.id, id: uuidv7() })
 		.onConflictDoNothing({ target: [anafEntity.environment, anafEntity.cif] })
 		.returning({ id: anafEntity.id });
 	return created?.id;

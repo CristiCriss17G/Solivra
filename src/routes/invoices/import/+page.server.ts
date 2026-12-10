@@ -20,6 +20,7 @@ import {
 	saveInvoice
 } from '#lib/server/anaf/invoice-storage.js';
 import { createAnafRequest } from '#lib/server/anaf/storage.js';
+import { getDb } from '#lib/server/db/index.js';
 
 import type { Actions } from './$types';
 
@@ -31,7 +32,7 @@ export const actions = {
 		const { context, source } = await readSource(locals, form);
 		const expectedDigest = digestSchema.safeParse(form.get('digest')).data;
 		if (!expectedDigest) return fail(400, { reason: 'invoice_changed' } as const);
-		if (await findImportedInvoice(env.DB, source)) return showInvoices('existing');
+		if (await findImportedInvoice(getDb(env.DB), source)) return showInvoices('existing');
 
 		return runImportAction(async () => {
 			const archive = await readVerifiedInvoice(context, source);
@@ -39,7 +40,7 @@ export const actions = {
 				return fail(409, { reason: 'invoice_changed' } as const);
 			let created: boolean;
 			try {
-				created = await saveInvoice(env.DB, env.FILES, source, archive.direction, archive);
+				created = await saveInvoice(getDb(env.DB), env.FILES, source, archive.direction, archive);
 			} catch {
 				return fail(503, {
 					preview: invoicePreview(source, archive),
@@ -51,7 +52,7 @@ export const actions = {
 	},
 	preview: async ({ locals, request }) => {
 		const { context, source } = await readSource(locals, await request.formData());
-		if (await findImportedInvoice(env.DB, source)) return showInvoices('existing');
+		if (await findImportedInvoice(getDb(env.DB), source)) return showInvoices('existing');
 
 		return runImportAction(async () => ({
 			preview: invoicePreview(source, await readVerifiedInvoice(context, source))
@@ -93,7 +94,7 @@ async function readVerifiedInvoice(
 	context: NonNullable<ReturnType<typeof getAnafContext>>,
 	source: InvoiceSource
 ) {
-	const request = createAnafRequest(env.DB, source.userId, context.config);
+	const request = createAnafRequest(getDb(env.DB), source.userId, context.config);
 	const messages = await request((token) => listMessages(token, source.environment, source.cif));
 	const match = messages.find(({ id }) => id === source.messageId);
 	const direction = invoiceDirection(match?.tip);

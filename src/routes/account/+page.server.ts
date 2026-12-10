@@ -27,7 +27,9 @@ import {
 	createAnafRequest,
 	getConnectionStatus
 } from '#lib/server/anaf/storage.js';
-import { isAdmin } from '#lib/server/auth/access.js';
+import { isAdmin, isApproved } from '#lib/server/auth/access.js';
+import { getDb } from '#lib/server/db/index.js';
+import { getPushConfig } from '#lib/server/push/runtime-config.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -40,7 +42,9 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 	const { auth, user } = locals;
 	const config = user && isAdmin(user) ? getAnafConfig() : undefined;
 	const status =
-		config && user ? await getConnectionStatus(env.DB, user.id, config) : ('unconfigured' as const);
+		config && user
+			? await getConnectionStatus(getDb(env.DB), user.id, config)
+			: ('unconfigured' as const);
 	return {
 		anaf: {
 			batchLimit: invoiceBatchLimit,
@@ -53,6 +57,7 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 		google: Boolean(auth.options.socialProviders?.google),
 		linkError: url.searchParams.has('error'),
 		oauthQuery: auth ? signedOAuthQuery(url.searchParams) : undefined,
+		pushKey: isApproved(user) ? getPushConfig()?.publicKey : undefined,
 		siteKey: PUBLIC_TURNSTILE_SITE_KEY,
 		user: user ? { email: user.email } : null
 	};
@@ -61,7 +66,7 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 export const actions = {
 	connectAnaf: async ({ locals }) => {
 		const { config, sessionId } = requireAnafContext(locals);
-		const state = await beginAuthorization(env.DB, sessionId, config.clientId);
+		const state = await beginAuthorization(getDb(env.DB), sessionId, config.clientId);
 		redirect(303, createAuthorizeUrl(config, state), { external: ['https://logincert.anaf.ro'] });
 	},
 	importAnafBatch: async ({ locals, request }) => {
@@ -81,7 +86,7 @@ export const actions = {
 		return runAnafCheck(context, async (anaf) => {
 			const messages = await anaf((token) => listMessages(token, environment, cif));
 			const batch = await importInvoiceBatch(
-				env.DB,
+				getDb(env.DB),
 				env.FILES,
 				{ cif, entityId, environment, userId: context.userId },
 				anaf,
@@ -114,7 +119,7 @@ export const actions = {
 					cif,
 					environment,
 					kind: 'messages',
-					messages: await listImportableMessages(env.DB, entityId, messages)
+					messages: await listImportableMessages(getDb(env.DB), entityId, messages)
 				} as const
 			};
 		});
@@ -139,7 +144,7 @@ async function runAnafCheck<T>(
 	check: (request: AnafRequest) => Promise<T>
 ) {
 	try {
-		return await check(createAnafRequest(env.DB, userId, config));
+		return await check(createAnafRequest(getDb(env.DB), userId, config));
 	} catch (error) {
 		if (!(error instanceof AnafApiError)) throw error;
 		return fail(error.status, { anafResult: { kind: 'error', reason: error.reason } as const });

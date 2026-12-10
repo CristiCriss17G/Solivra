@@ -1,5 +1,7 @@
 import { bindings, defineConfig, triggers } from 'cf/config';
 
+import { anafSyncCron, invoiceExpiryCron } from './src/lib/server/schedules.ts';
+
 export const d1 = {
 	development: { id: 'e4384e63-26d1-4d67-8de2-b5936874e7f5' },
 	production: { id: '9d642579-ed26-4db4-9ec5-2faff5c922fa', name: 'solivra_db' }
@@ -62,7 +64,10 @@ export default defineConfig(function configure({ mode }) {
 				}
 			},
 			previewUrls: false,
-			triggers: [triggers.scheduled({ schedule: '*/5 * * * *' })],
+			triggers: [
+				triggers.scheduled({ schedule: anafSyncCron }),
+				triggers.scheduled({ schedule: invoiceExpiryCron })
+			],
 			workersDev: true
 		}
 	};

@@ -16,19 +16,20 @@
 	import './layout.css';
 
 	let { children, data }: LayoutProps = $props();
-	let section = $derived(activeSection(page.route.id));
+	let section = $derived(activeSection(page.route.id, page.data.view === 'archive'));
 	const sectionTitles = {
 		account: m.account,
+		archive: m.invoice_archive,
 		entities: m.entities,
 		home: m.home,
-		invoices: m.invoices,
+		invoices: m.invoice_review,
 		users: m.users
 	};
 
-	function activeSection(route: null | string): keyof typeof sectionTitles {
+	function activeSection(route: null | string, archived: boolean): keyof typeof sectionTitles {
 		if (route === '/account') return 'account';
 		if (route === '/entities') return 'entities';
-		if (route?.startsWith('/invoices')) return 'invoices';
+		if (route?.startsWith('/invoices')) return archived ? 'archive' : 'invoices';
 		if (route === '/users') return 'users';
 		return 'home';
 	}

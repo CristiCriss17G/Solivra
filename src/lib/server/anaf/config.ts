@@ -9,23 +9,17 @@ import {
 
 import { isAdmin } from '#lib/server/auth/access.js';
 
+import { readAnafSyncConfig } from './sync-config.js';
+
 export function getAnafConfig() {
-	if (
-		!ANAF_CLIENT_ID ||
-		!ANAF_CLIENT_SECRET ||
-		!ANAF_REDIRECT_URI ||
-		!ANAF_TOKEN_ENCRYPTION_KEY ||
-		!ORIGIN
-	)
-		return;
-	if (ANAF_REDIRECT_URI !== `${ORIGIN}/api/anaf/callback`) return;
-	return {
-		clientId: ANAF_CLIENT_ID,
-		clientSecret: ANAF_CLIENT_SECRET,
-		encryptionKey: ANAF_TOKEN_ENCRYPTION_KEY,
-		environment: ANAF_ENV,
-		redirectUri: ANAF_REDIRECT_URI
-	};
+	if (!ORIGIN || ANAF_REDIRECT_URI !== `${ORIGIN}/api/anaf/callback`) return;
+	const config = readAnafSyncConfig({
+		ANAF_CLIENT_ID,
+		ANAF_CLIENT_SECRET,
+		ANAF_ENV,
+		ANAF_TOKEN_ENCRYPTION_KEY
+	});
+	if (config) return { ...config, redirectUri: ANAF_REDIRECT_URI };
 }
 
 export function getAnafContext({ session, user }: App.Locals) {

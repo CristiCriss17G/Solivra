@@ -13,6 +13,7 @@ import { findEntityId, listEntities, registerEntity } from '#lib/server/anaf/ent
 import { beginAuthorization } from '#lib/server/anaf/storage.js';
 import { startEntitySync } from '#lib/server/anaf/sync.js';
 import { isAdmin } from '#lib/server/auth/access.js';
+import { getDb } from '#lib/server/db/index.js';
 
 import type { Actions, PageServerLoad } from './$types';
 
@@ -53,13 +54,13 @@ export const actions = {
 				id = await registerEntity(env.DB, locals.user, entity, config);
 			} catch (error) {
 				if (!(error instanceof AnafApiError) || error.reason !== 'token_rejected') throw error;
-				const state = await beginAuthorization(env.DB, sessionId, config.clientId, entity);
+				const state = await beginAuthorization(getDb(env.DB), sessionId, config.clientId, entity);
 				redirect(303, createAuthorizeUrl(config, state), {
 					external: ['https://logincert.anaf.ro']
 				});
 			}
 			if (!id) return fail(409, { issue: 'already_exists' } as const);
-			const sync = await startEntitySync(env.DB, env.FILES, id, config);
+			const sync = await startEntitySync(getDb(env.DB), env.FILES, id, config);
 			if (sync.status === 'started') waitUntil(sync.completion);
 			return { status: 'added' } as const;
 		} catch (error) {
@@ -69,9 +70,9 @@ export const actions = {
 	},
 	sync: async ({ locals, request }) => {
 		const { config } = requireAdminConnection(locals);
-		const id = z.uuid().safeParse((await request.formData()).get('id')).data;
+		const id = z.uuidv7().safeParse((await request.formData()).get('id')).data;
 		if (!id) return fail(404, { issue: 'missing' } as const);
-		const result = await startEntitySync(env.DB, env.FILES, id, config);
+		const result = await startEntitySync(getDb(env.DB), env.FILES, id, config);
 		if (result.status !== 'started')
 			return fail(result.status === 'missing' ? 404 : 409, { issue: result.status });
 		waitUntil(result.completion);

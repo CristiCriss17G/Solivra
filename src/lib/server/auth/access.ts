@@ -4,7 +4,9 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { getDb } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema.js';
 
-type AccessUser = Pick<SessionUser, 'approvedAt' | 'banned' | 'role'>;
+import { isAdmin } from './approval.js';
+
+export { isAdmin, isApproved } from './approval.js';
 type SessionUser = NonNullable<App.Locals['user']>;
 
 export const accessChanges = ['approve', 'revoke', 'promote', 'demote'] as const;
@@ -90,14 +92,6 @@ export async function initializeAdmin(
 		)
 		.returning({ approvedAt: user.approvedAt, role: user.role });
 	return updated ? { ...account, ...updated } : account;
-}
-
-export function isAdmin(account?: AccessUser) {
-	return account?.role === 'admin' && isApproved(account);
-}
-
-export function isApproved(account?: Pick<AccessUser, 'approvedAt' | 'banned'>) {
-	return Boolean(account?.approvedAt && !account.banned);
 }
 
 export async function listManagedAccounts(locals: App.Locals, headers: Headers) {

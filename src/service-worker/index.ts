@@ -5,19 +5,21 @@ import { self as worker } from '$app/service-worker';
 const prefix = 'solivra-assets-';
 const cacheName = prefix + version;
 const offline = 'offline.html';
+const scope = new URL(worker.registration.scope);
+const pushIcon = new URL('icons/solivra-192.png', scope).href;
 const assets = [
 	...immutable.map(({ path }) => path.replace(/^\//, '')),
 	'offline.html',
 	'manifest.webmanifest',
 	'icons/solivra-192.png',
-	'icons/solivra-512.png'
+	'icons/solivra-512.png',
+	'icons/solivra-maskable-512.png'
 ];
-const assetUrls = assets.map((path) => new URL(path, worker.registration.scope).href);
-const staticAssets = new Set(assetUrls);
-const offlineUrl = new URL(offline, worker.registration.scope).href;
+const staticAssets = new Set(assets.map((path) => new URL(path, scope).href));
+const offlineUrl = new URL(offline, scope).href;
 
 worker.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(assetUrls)));
+	event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll([...staticAssets])));
 });
 
 worker.addEventListener('activate', (event) => {
@@ -36,17 +38,18 @@ worker.addEventListener('activate', (event) => {
 async function offlineResponse() {
 	const cache = await caches.open(cacheName);
 	const fallback = await cache.match(offlineUrl);
-	return fallback
-		? new Response(fallback.body, { headers: fallback.headers, status: 503 })
-		: Response.error();
+	if (!fallback) return Response.error();
+	const headers = new Headers(fallback.headers);
+	headers.set('cache-control', 'no-store');
+	return new Response(fallback.body, { headers, status: 503 });
 }
 
 worker.addEventListener('fetch', (event) => {
 	const request = event.request;
 	const url = new URL(request.url);
-	if (request.method !== 'GET' || url.origin !== worker.location.origin) return;
+	if (request.method !== 'GET' || !inScope(url)) return;
 
-	if (request.mode === 'navigate') {
+	if (request.mode === 'navigate' && !url.pathname.startsWith(`${scope.pathname}api/`)) {
 		event.respondWith(fetch(request).catch(offlineResponse));
 	} else if (staticAssets.has(url.href)) {
 		event.respondWith(
@@ -55,14 +58,17 @@ worker.addEventListener('fetch', (event) => {
 	}
 });
 
+function inScope(url: URL) {
+	return url.origin === scope.origin && url.pathname.startsWith(scope.pathname);
+}
+
 function notificationUrl(path: unknown) {
-	const home = new URL(worker.registration.scope);
-	if (typeof path !== 'string' || !path.startsWith('/')) return home;
+	if (typeof path !== 'string') return scope;
 	try {
-		const url = new URL(path, home);
-		return url.origin === home.origin ? url : home;
+		const url = new URL(path, scope);
+		return inScope(url) ? url : scope;
 	} catch {
-		return home;
+		return scope;
 	}
 }
 
@@ -80,7 +86,8 @@ worker.addEventListener('push', (event) => {
 			{
 				body: typeof payload?.body === 'string' ? payload.body : undefined,
 				data: { path: target.pathname + target.search + target.hash },
-				icon: new URL('icons/solivra-192.png', worker.registration.scope).href
+				icon: pushIcon,
+				tag: 'solivra-invoices'
 			}
 		)
 	);
@@ -92,8 +99,23 @@ worker.addEventListener('notificationclick', (event) => {
 	event.waitUntil(
 		worker.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(async (clients) => {
 			const matching = clients.find((client) => client.url === target.href);
-			if (matching) await matching.focus();
-			else await worker.clients.openWindow(target.href);
+			if (matching) {
+				await matching.focus();
+				return;
+			}
+			const running = clients.find((client) => inScope(new URL(client.url)));
+			if (running) {
+				try {
+					const navigated = await running.navigate(target.href);
+					if (navigated) {
+						await navigated.focus();
+						return;
+					}
+				} catch {
+					// Open a fresh window if the existing client cannot navigate.
+				}
+			}
+			await worker.clients.openWindow(target.href);
 		})
 	);
 });

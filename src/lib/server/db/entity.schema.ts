@@ -12,6 +12,9 @@ export const anafEntity = sqliteTable(
 		}),
 		environment: text('environment', { enum: ['prod', 'test'] }).notNull(),
 		id: text('id').primaryKey(),
+		initialScanComplete: integer('initial_scan_complete', { mode: 'boolean' })
+			.notNull()
+			.default(false),
 		lastScannedAt: integer('last_scanned_at'),
 		name: text('name').notNull(),
 		registrationNumber: text('registration_number'),
@@ -33,7 +36,8 @@ export const anafEntityPendingInvoice = sqliteTable(
 		entityId: text('entity_id')
 			.notNull()
 			.references(() => anafEntity.id, { onDelete: 'cascade' }),
-		messageId: text('message_id').notNull()
+		messageId: text('message_id').notNull(),
+		notify: integer('notify', { mode: 'boolean' }).notNull().default(false)
 	},
 	(table) => [primaryKey({ columns: [table.entityId, table.messageId] })]
 );

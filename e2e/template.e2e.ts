@@ -22,17 +22,47 @@ test('requires authentication and remembers the selected language', async ({ pag
 	expect(magicLink.headers()['content-type']).toContain('application/json');
 });
 
-test('serves the installable app assets', async ({ request }) => {
+test('activates the installable app and shows only the public fallback offline', async ({
+	context,
+	page,
+	request
+}) => {
 	const response = await request.get('/manifest.webmanifest');
 	expect(response.ok()).toBe(true);
 	const manifest = await response.json();
 	expect(manifest.name).toBe('Solivra');
 	expect(manifest.display).toBe('standalone');
+	expect(manifest.scope).toBe('./');
+	expect(manifest.start_url).toBe('./');
+	expect(manifest.icons).toContainEqual(
+		expect.objectContaining({ purpose: 'maskable', sizes: '512x512' })
+	);
 	for (const { src } of manifest.icons) {
 		expect((await request.get('/' + src)).ok()).toBe(true);
 	}
 	expect((await request.get('/service-worker.js')).ok()).toBe(true);
 	expect((await request.get('/offline.html')).ok()).toBe(true);
+	await page.goto('/account');
+	await expect
+		.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL))
+		.toMatch(/\/service-worker\.js/);
+	const cached = await page.evaluate(async () => {
+		const keys = await caches.keys();
+		const files = await Promise.all(
+			keys.map(async (key) =>
+				(await (await caches.open(key)).keys()).map((entry) => new URL(entry.url).pathname)
+			)
+		);
+		return files.flat();
+	});
+	expect(cached).toContain('/offline.html');
+	expect(cached).toContain('/icons/solivra-maskable-512.png');
+	expect(cached).not.toContain('/account');
+	await context.setOffline(true);
+	const offline = await page.goto('/invoices');
+	expect(offline?.status()).toBe(503);
+	await expect(page.getByRole('heading', { name: 'Nu ai conexiune la internet' })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Înapoi la Solivra/ })).toHaveAttribute('href', '/');
 });
 
 test('closes the mobile sidebar after navigation', async ({ page }) => {

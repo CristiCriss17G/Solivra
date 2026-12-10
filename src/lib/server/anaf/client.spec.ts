@@ -101,7 +101,7 @@ describe('RO e-Factura', () => {
 			]);
 			expect(fetch).toHaveBeenCalledWith(
 				new URL(
-					`https://api.anaf.ro/${environment}/FCTEL/rest/listaMesajeFactura?cif=12345678&zile=30`
+					`https://api.anaf.ro/${environment}/FCTEL/rest/listaMesajeFactura?cif=12345678&zile=60`
 				),
 				expect.objectContaining({ redirect: 'manual' })
 			);

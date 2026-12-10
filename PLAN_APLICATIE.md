@@ -39,10 +39,10 @@ Folosim pluginul **Admin** din Better Auth pentru roluri și administrarea utili
 
 ## Sincronizare și notificări
 
-- Sincronizăm manual sau automat toate facturile trimise și primite pe care e-Factura le pune la dispoziție pentru entitățile urmărite. Ambele declanșări folosesc aceeași logică de sincronizare. Automatizarea folosește Cloudflare Cron Triggers și handlerul `scheduled` integrat cu `@oselvar/sveltekit-add-worker-exports`. [Documentația pluginului](https://github.com/oselvar/sveltekit-add-worker-exports#scheduled-queue-email-tail-handlers)
+- Sincronizăm manual sau automat toate facturile trimise și primite pe care e-Factura le pune la dispoziție pentru entitățile urmărite. Ambele declanșări folosesc aceeași logică de sincronizare. Cloudflare Cron Triggers apelează handlerul `scheduled` integrat cu `@oselvar/sveltekit-add-worker-exports` la începutul fiecărei ore pentru ANAF și zilnic la 03:15 UTC pentru curățarea facturilor expirate. Verificarea ANAF procesează entitățile pe rând și se oprește dacă ANAF limitează cererile sau este indisponibil. [Documentația pluginului](https://github.com/oselvar/sveltekit-add-worker-exports#scheduled-queue-email-tail-handlers)
 - Imediat ce adăugăm o entitate și verificăm accesul la CUI, pornim automat importul inițial. Acoperim întreaga perioadă de istoric pe care ANAF o pune la dispoziție prin RO e-Factura în mediul folosit. Parcurgem toate paginile și importăm în **De revizuit** toate facturile trimise și primite disponibile în acea perioadă. Sincronizările ulterioare continuă de la ultima scanare finalizată cu succes.
 - Pentru fiecare CUI urmărit, evidențiem progresul scanării, ultima citire terminată cu succes și mesajele ANAF deja procesate. Continuăm importurile întrerupte și reluăm eșecurile temporare. O rulare repetată sau suprapusă cu alta păstrează un singur import pe mesaj, CUI și mediu ANAF.
-- Trimitem notificări **Web Push** când sincronizarea aduce facturi noi față de ce am importat deja. Înregistrăm abonamentele per utilizator și dispozitiv, iar notificarea deschide secțiunea **De revizuit**. Mesajul afișat poate spune câte facturi au sosit, fără a expune date din ele pe ecranul blocat.
+- Abonarea la **Web Push** se face din **Cont**, per utilizator și dispozitiv. După importul inițial, rularea orară grupează facturile noi care încă așteaptă revizuirea. Notificarea afișează doar numărul lor și deschide **De revizuit**.
 
 ## Revizuire și arhivă
 
@@ -53,7 +53,7 @@ Folosim pluginul **Admin** din Better Auth pentru roluri și administrarea utili
 | Refuzată    | Ștergem documentul temporar și datele extrase din el.                                                                                                    |
 | Expirată    | Dacă trec cele 60 de zile fără o decizie, documentul temporar și datele extrase sunt șterse automat.                                                     |
 
-Propunerea este ca termenul să curgă din momentul importului în Solivra. Folosim D1 pentru stări și datele extrase, iar R2 pentru documentele temporare și arhivate. Acceptarea și refuzul sunt decizii interne Solivra. Dacă doi utilizatori decid în același timp, se aplică o singură decizie și amândoi pot vedea rezultatul final.
+Termenul curge din momentul importului în Solivra. Pentru facturile comune existente, fără dată de import, termenul curge de la migrare. Folosim D1 pentru stări și datele extrase, iar R2 pentru documentele temporare și arhivate. Acceptarea și refuzul sunt decizii interne Solivra. Dacă doi utilizatori decid în același timp, se aplică prima decizie salvată și amândoi pot vedea rezultatul final.
 
 După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului procesat, suficient pentru a evita reimportul și o nouă notificare la următoarea sincronizare. Ștergerea fișierului poate fi reluată în caz de eroare, iar curățarea temporară protejează documentele acceptate.
 
@@ -75,5 +75,4 @@ După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului pr
 ## Decizii de confirmat înaintea etapelor relevante
 
 - În etapa 2, administratorii pot porni sincronizarea manuală. Dacă administratorul a cărui conexiune este asociată își pierde accesul la Solivra, sincronizarea se oprește, iar facturile deja importate rămân vizibile. Rămâne de definit preluarea conexiunii de către un alt administrator după verificarea accesului la acel CUI.
-- Momentul de la care curg cele 60 de zile, frecvența cronului și dacă prima sincronizare notifică și pentru facturile găsite la importul inițial.
 - Ce stări de facturi expunem prin API și MCP și cum se acordă accesul fiecărei aplicații sau fiecărui agent.

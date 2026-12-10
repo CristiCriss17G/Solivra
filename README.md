@@ -56,19 +56,26 @@ Register a development OAuth client in the ANAF **Profil Oauth** portal with **E
 3. Use a trusted local mkcert CA and run `mkdir -p .certs` followed by `mkcert -cert-file .certs/localhost.pem -key-file .certs/localhost-key.pem localhost`.
 4. Run `bun run db:migrate:local`, then `bun run dev:anaf`. Sign in at `https://localhost:5173/account` and select **Conectează ANAF**. Use **Testează conexiunea**, then **Listează mesajele** with an authorized CIF.
 
-The list fetches the last 30 days. **Descarcă ZIP** downloads the original ANAF archive for a listed message. Solivra renews expired access tokens on demand and asks you to reconnect when ANAF rejects the saved authorization. Tokens are encrypted in D1 and the test button displays only the outcome of ANAF's token check.
+The list fetches the last 60 days. **Descarcă ZIP** downloads the original ANAF archive for a listed message. Solivra renews expired access tokens on demand and asks you to reconnect when ANAF rejects the saved authorization. Tokens are encrypted in D1 and the test button displays only the outcome of ANAF's token check.
 
 For a read-only trial against ANAF production, add `ANAF_ENV=prod` in `.env.anaf-dev` and restart `bun run dev:anaf`. In Account, confirm **Mediu ANAF · Producție**, list an authorized CIF with a recent invoice, then download its ZIP. Set `ANAF_ENV=test` or remove the variable to return to the test environment. Both listing and download use the same setting.
 
-For a received or issued invoice from a tracked entity, select **Previzualizează factura** to see its issuer and recipient names, fiscal IDs when present, and invoice details. **Importă în Solivra** saves the original ZIP in `FILES` and the invoice summary in `DB`. Open **Facturi** to filter by CIF and direction or download the saved ZIP. Approved users share the same invoices. Imports are unique per tracked entity and ANAF message ID. The import currently reads UBL invoices and credit notes.
+For a received or issued invoice from a tracked entity, select **Previzualizează factura** to see its issuer and recipient names, fiscal IDs when present, and invoice details. **Importă în Solivra** saves the original ZIP in `FILES` and the invoice summary in `DB`. Approved users share the same invoices. Imports are unique per tracked entity and ANAF message ID. The import currently reads UBL invoices and credit notes.
 
 Select up to 10 invoices for one CIF and choose **Importă selecția** to import them in one operation. The result identifies each imported, already imported, or failed document. Retry the failed documents that remain selected, or use the individual preview before confirming its import.
 
-Imports save the invoice line items with the summary. In **Facturi**, open **Detalii** to view the names, codes, quantities, units, prices, net amounts and VAT rates found in the XML. For invoices imported before this feature, use **Importă pozițiile din ZIP** in the details to read the saved archive.
+In **De revizuit** and **Arhivă**, filter by company name and direction. In **Detalii**, approved users can review the ZIP and the extracted line items and accept or reject an invoice within 60 days of import. Accepted invoices move to **Arhivă** with their original ZIP. Rejected and expired documents are removed, with only the message marker retained to prevent reimport. Existing shared imports that lack an import timestamp get 60 days from the migration.
 
 In **Entități**, an approved administrator can add a CUI. Solivra looks up its fiscal name and address at ANAF, verifies access in the active e-Factura environment, and associates the entity with that administrator's connection. If authorization is required, the certificate flow resumes entity registration after the callback. Approved accounts see the same entities and their invoices. Re-add the CUI to import it into the shared area when starting with prototype data.
 
-The initial scan starts automatically and covers the e-Factura history available in its 60-day window. Each subsequent scan overlaps the previous completed scan by a day to catch late changes and skips invoices already imported. Scan progress and pending downloads are saved. Use **Continuă sincronizarea** if more pages or downloads remain after a Worker run. For now, synchronization after the initial run is started by an administrator from **Entități**.
+The initial scan starts automatically and covers the e-Factura history available in its 60-day window. Each subsequent scan overlaps the previous completed scan by a day to catch late changes and skips invoices already imported. Scan progress and pending downloads are saved. The next hourly run can continue the import, and administrators can also choose **Continuă sincronizarea** from **Entități**.
+
+The Worker uses two cron schedules from `src/lib/server/schedules.ts`:
+
+- `0 * * * *` checks e-Factura once an hour. It processes eligible entities one at a time, skips entities with a current lease or a sync attempt started within the last 15 minutes, and stops the run on ANAF rate limiting or unavailability. Set `ANAF_CLIENT_ID`, `ANAF_CLIENT_SECRET`, `ANAF_TOKEN_ENCRYPTION_KEY`, and the intended `ANAF_ENV` on the deployed Worker for this job.
+- `15 3 * * *` removes expired invoices and retries pending ZIP deletions once a day at 03:15 UTC. The 60-day review deadline takes effect independently of this cleanup schedule.
+
+Solivra generates UUIDv7 for invoices, entities, and synchronization leases. Apply the UUIDv7 migration when ANAF synchronization is idle. It rekeys existing records in D1 and preserves their stored ZIP paths. Reopen migrated invoices from the invoice list to get their new links.
 
 ### Turnstile
 
@@ -88,13 +95,15 @@ Pino writes structured request logs with the route ID, method, status and durati
 
 ## Web Push
 
-Generate keys with `bun run push:keys` and configure `PUBLIC_VAPID_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`. The service worker displays push notifications and opens same-origin paths. Applications can use the server-only `sendWebPush` helper with a stored browser subscription and handle the returned HTTP status. Add subscription registration and persistence when the app needs them.
+Generate one VAPID key pair per environment with `bun run push:keys`. Set `PUBLIC_VAPID_KEY`, the secret `VAPID_PRIVATE_KEY`, and a `VAPID_SUBJECT` such as `mailto:push@example.com` on the Worker. Use the same keys across deployments. Apply the Web Push migration before using the feature. In **Cont → Notificări**, enable notifications on each device that should receive them. On iPhone or iPad, add Solivra to the Home Screen, then open the installed app to enable them.
+
+The hourly job groups new invoices that are still awaiting review into a single notification per subscribed device. The initial import establishes the baseline. Tapping the notification opens **De revizuit**. Delivery retries at the next hourly run after a temporary failure, and expired browser subscriptions are removed.
 
 ## Language and PWA
 
 Paraglide uses the saved locale cookie first, then browser local storage where available, then the visitor's language preference. Romanian is the fallback and English is the alternative. The header language buttons persist the choice across visits.
 
-The production build includes a manifest, install icons, and a service worker. It precaches static assets and shows a bilingual offline page when a full-page navigation cannot reach the server. Account pages and API responses are fetched from the network.
+The production build includes a manifest with 192px, 512px, and maskable icons, and a service worker. It precaches static assets and shows a bilingual offline page when a full-page navigation cannot reach the server. Account pages, invoice contents, and API responses are fetched from the network. Test installation and offline behavior with a production build on HTTPS or a localhost preview.
 
 ## Project tools
 

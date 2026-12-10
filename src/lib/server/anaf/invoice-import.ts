@@ -1,3 +1,4 @@
+import type { Database } from '../db/database.js';
 import type { AnafRequest } from './storage.js';
 
 import {
@@ -32,14 +33,14 @@ export function batchFailure(error: unknown): BatchFailure {
 }
 
 export async function importInvoiceBatch(
-	binding: D1Database,
+	db: Database,
 	files: R2Bucket,
 	scope: InvoiceScope,
 	request: AnafRequest,
 	ids: string[],
 	messages: Message[]
 ) {
-	const imported = await importedMessageIds(binding, scope.entityId, [
+	const imported = await importedMessageIds(db, scope.entityId, [
 		...new Set([...messages.map(({ id }) => id), ...ids])
 	]);
 	const byId = new Map(messages.map((message) => [message.id, message]));
@@ -56,7 +57,7 @@ export async function importInvoiceBatch(
 			continue;
 		}
 		try {
-			const created = await importVerifiedInvoice(binding, files, scope, request, id, direction);
+			const created = await importVerifiedInvoice(db, files, scope, request, id, direction);
 			imported.add(id);
 			outcomes.push({ id, status: created ? 'imported' : 'existing' });
 		} catch (error) {
@@ -70,25 +71,26 @@ export async function importInvoiceBatch(
 }
 
 export async function importVerifiedInvoice(
-	binding: D1Database,
+	db: Database,
 	files: R2Bucket,
 	scope: InvoiceScope,
 	request: AnafRequest,
 	id: string,
 	direction: 'received' | 'sent',
-	timeout?: number
+	{ notify = false, timeout }: { notify?: boolean; timeout?: number } = {}
 ) {
 	return saveInvoice(
-		binding,
+		db,
 		files,
 		{ ...scope, messageId: id },
 		direction,
-		await readInvoiceDocument(request, scope.environment, id, timeout)
+		await readInvoiceDocument(request, scope.environment, id, timeout),
+		notify
 	);
 }
 
 export async function listImportableMessages(
-	binding: D1Database,
+	db: Database,
 	entityId: string | undefined,
 	messages: Message[]
 ) {
@@ -98,7 +100,7 @@ export async function listImportableMessages(
 	return markImported(
 		messages,
 		await importedMessageIds(
-			binding,
+			db,
 			entityId,
 			messages.map(({ id }) => id)
 		)

@@ -1,10 +1,7 @@
-import type { Page } from '@playwright/test';
-
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { v7 as uuidv7 } from 'uuid';
 
-import { d1 } from '../cloudflare.config.ts';
+import { signIn } from './fixtures.ts';
 
 test.use({ locale: 'ro-RO' });
 
@@ -16,7 +13,7 @@ test('requires approval and applies access changes to existing sessions', async 
 	const memberContext = await browser.newContext({ baseURL, locale: 'ro-RO' });
 	try {
 		const member = await memberContext.newPage();
-		const email = `member-${randomUUID()}@example.com`;
+		const email = `member-${uuidv7()}@example.com`;
 		await signIn(member, email);
 		await expect(member.getByText('În așteptarea aprobării')).toBeVisible();
 		expect((await member.request.get('/invoices', { maxRedirects: 0 })).status()).toBe(303);
@@ -40,7 +37,7 @@ test('requires approval and applies access changes to existing sessions', async 
 		await member.setViewportSize({ height: 844, width: 390 });
 		await member.goto('/invoices');
 		await expect(member.locator('#svelte-announcer')).toBeAttached();
-		await expect(member.getByRole('heading', { name: 'Facturi' })).toBeVisible();
+		await expect(member.getByRole('heading', { name: 'De revizuit' })).toBeVisible();
 		const direction = member.getByLabel('Direcție');
 		await direction.selectOption('sent');
 		await member.getByRole('button', { name: 'Filtrează' }).click();
@@ -69,29 +66,3 @@ test('requires approval and applies access changes to existing sessions', async 
 		await memberContext.close();
 	}
 });
-
-async function signIn(page: Page, email: string) {
-	const token = randomUUID();
-	const identifier = `magic-link:${createHash('sha256').update(token).digest('base64url')}`;
-	const payload = JSON.stringify({ email, type: 'magic-link' });
-	const query = `insert into verification (id, identifier, value, expires_at) values ('${randomUUID()}', '${identifier}', '${payload}', ${Date.now() + 60_000})`;
-
-	execFileSync(
-		'bun',
-		[
-			'run',
-			'cf',
-			'd1',
-			'raw',
-			d1.development.id,
-			'--local',
-			'--persist-to',
-			'.cloudflare/state/e2e',
-			'--sql',
-			query
-		],
-		{ stdio: 'pipe' }
-	);
-	await page.goto(`/api/auth/magic-link/verify?token=${token}&callbackURL=%2Faccount`);
-	await expect(page).toHaveURL('/account');
-}

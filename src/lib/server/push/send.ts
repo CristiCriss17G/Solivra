@@ -1,37 +1,26 @@
-import type { PushSubscription } from 'web-push';
+import { buildPushPayload } from '@block65/webcrypto-web-push';
 
-import { VAPID_PRIVATE_KEY, VAPID_SUBJECT } from '$app/env/private';
-import { PUBLIC_VAPID_KEY } from '$app/env/public';
-import { generateRequestDetails } from 'web-push';
+import type { PushConfig } from './config.js';
+import type { BrowserSubscription } from './subscription.js';
+
+import { pushEndpoint } from './subscription.js';
 
 export async function sendWebPush(
-	subscription: PushSubscription,
+	config: PushConfig,
+	subscription: BrowserSubscription,
 	notification: { body?: string; path?: string; title: string }
 ) {
-	if (!VAPID_PRIVATE_KEY || !VAPID_SUBJECT || !PUBLIC_VAPID_KEY) {
-		throw new Error('Web Push requires VAPID_PRIVATE_KEY, VAPID_SUBJECT and PUBLIC_VAPID_KEY');
+	if (!pushEndpoint.safeParse(subscription.endpoint).success) {
+		throw new TypeError('Invalid Web Push endpoint');
 	}
 
-	if (new URL(subscription.endpoint).protocol !== 'https:') {
-		throw new TypeError('Web Push subscriptions require an HTTPS endpoint');
-	}
-
-	const { body, endpoint, headers, method } = generateRequestDetails(
-		subscription,
-		JSON.stringify(notification),
-		{
-			TTL: 300,
-			vapidDetails: {
-				privateKey: VAPID_PRIVATE_KEY,
-				publicKey: PUBLIC_VAPID_KEY,
-				subject: VAPID_SUBJECT
-			}
-		}
+	const request = await buildPushPayload(
+		{ data: JSON.stringify(notification), options: { topic: 'solivra-invoices', ttl: 3600 } },
+		{ ...subscription, expirationTime: null },
+		config
 	);
-	const response = await fetch(endpoint, {
-		body: Uint8Array.from(body),
-		headers,
-		method,
+	const response = await fetch(subscription.endpoint, {
+		...request,
 		redirect: 'manual',
 		signal: AbortSignal.timeout(10_000)
 	});

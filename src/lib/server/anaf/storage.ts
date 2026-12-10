@@ -1,12 +1,14 @@
 import { and, eq, gt, isNull, lte, or } from 'drizzle-orm';
 import { Buffer } from 'node:buffer';
+import { v7 as uuidv7 } from 'uuid';
+
+import type { Database } from '../db/database.js';
 
 import {
 	anafAuthorization,
 	anafConnection,
 	type AnafEntityRegistration
 } from '../db/anaf.schema.js';
-import { getDb } from '../db/index.js';
 import {
 	AnafApiError,
 	type AnafConfig,
@@ -24,7 +26,7 @@ type ConnectionConfig = { clientId: string; encryptionKey: string };
 type RefreshConfig = ConnectionConfig & Pick<AnafConfig, 'clientSecret'>;
 
 export async function beginAuthorization(
-	binding: D1Database,
+	db: Database,
 	sessionId: string,
 	clientId: string,
 	entity: AnafEntityRegistration | null = null
@@ -36,7 +38,7 @@ export async function beginAuthorization(
 		expiresAt: new Date(Date.now() + stateLifetimeMs),
 		stateHash: await hashState(state)
 	};
-	await getDb(binding)
+	await db
 		.insert(anafAuthorization)
 		.values({ sessionId, ...values })
 		.onConflictDoUpdate({ set: values, target: anafAuthorization.sessionId });
@@ -44,13 +46,13 @@ export async function beginAuthorization(
 }
 
 export async function consumeAuthorization(
-	binding: D1Database,
+	db: Database,
 	sessionId: string,
 	clientId: string,
 	state: string
 ) {
 	if (!/^[\w-]{43}$/.test(state)) return;
-	const [authorization] = await getDb(binding)
+	const [authorization] = await db
 		.delete(anafAuthorization)
 		.where(
 			and(
@@ -65,25 +67,24 @@ export async function consumeAuthorization(
 }
 
 export function createAnafRequest(
-	binding: D1Database,
+	db: Database,
 	userId: string,
 	config: RefreshConfig
 ): AnafRequest {
 	let token: Awaited<ReturnType<typeof getUsableToken>> | undefined;
 	return async function request<T>(operation: (accessToken: string) => Promise<T>) {
-		if (!token || token.expiresAt <= new Date())
-			token = await getUsableToken(binding, userId, config);
+		if (!token || token.expiresAt <= new Date()) token = await getUsableToken(db, userId, config);
 		try {
 			return await operation(token.accessToken);
 		} catch (error) {
 			if (!(error instanceof AnafApiError) || error.reason !== 'token_rejected') throw error;
 		}
-		token = await getUsableToken(binding, userId, config, token.accessToken);
+		token = await getUsableToken(db, userId, config, token.accessToken);
 		try {
 			return await operation(token.accessToken);
 		} catch (error) {
 			if (error instanceof AnafApiError && error.reason === 'token_rejected') {
-				await markReconnect(binding, userId, config.clientId, token.encryptedTokens);
+				await markReconnect(db, userId, config.clientId, token.encryptedTokens);
 				token = undefined;
 			}
 			throw error;
@@ -92,11 +93,11 @@ export function createAnafRequest(
 }
 
 export async function getConnectionStatus(
-	binding: D1Database,
+	db: Database,
 	userId: string,
 	config: ConnectionConfig
 ): Promise<'connected' | 'disconnected' | 'expired' | 'refreshable'> {
-	const connection = await readConnection(binding, userId, config.clientId);
+	const connection = await readConnection(db, userId, config.clientId);
 	if (!connection) return 'disconnected';
 	if (connection.reconnectRequired) return 'expired';
 	if (connection.expiresAt > new Date()) return 'connected';
@@ -106,7 +107,7 @@ export async function getConnectionStatus(
 }
 
 export async function saveConnection(
-	binding: D1Database,
+	db: Database,
 	userId: string,
 	config: ConnectionConfig,
 	{ expiresAt, tokens }: { expiresAt: Date; tokens: AnafTokens }
@@ -120,7 +121,7 @@ export async function saveConnection(
 		refreshLease: null,
 		refreshUntil: null
 	};
-	await getDb(binding)
+	await db
 		.insert(anafConnection)
 		.values({ userId, ...values })
 		.onConflictDoUpdate({ set: values, target: anafConnection.userId });
@@ -172,14 +173,13 @@ async function encryptTokens(
 }
 
 async function getUsableToken(
-	binding: D1Database,
+	db: Database,
 	userId: string,
 	config: RefreshConfig,
 	rejectedToken?: string
 ) {
-	const db = getDb(binding);
 	for (let attempt = 0; attempt < 7; attempt++) {
-		const connection = await readConnection(binding, userId, config.clientId);
+		const connection = await readConnection(db, userId, config.clientId);
 		if (!connection || connection.reconnectRequired) throw new AnafApiError('token_rejected');
 		const tokens = await decryptTokens(connection, config.encryptionKey);
 		const now = new Date();
@@ -191,10 +191,10 @@ async function getUsableToken(
 			};
 		}
 		if (!tokens?.refreshToken) {
-			await markReconnect(binding, userId, config.clientId, connection.encryptedTokens);
+			await markReconnect(db, userId, config.clientId, connection.encryptedTokens);
 			throw new AnafApiError('token_rejected');
 		}
-		const lease = crypto.randomUUID();
+		const lease = uuidv7();
 		const [claimed] = await db
 			.update(anafConnection)
 			.set({ refreshLease: lease, refreshUntil: new Date(now.getTime() + 30_000) })
@@ -226,12 +226,12 @@ function importEncryptionKey(encryptionKey: string, usage: 'decrypt' | 'encrypt'
 }
 
 async function markReconnect(
-	binding: D1Database,
+	db: Database,
 	userId: string,
 	clientId: string,
 	encryptedTokens: string
 ) {
-	await getDb(binding)
+	await db
 		.update(anafConnection)
 		.set({ reconnectRequired: true })
 		.where(
@@ -243,8 +243,8 @@ async function markReconnect(
 		);
 }
 
-async function readConnection(binding: D1Database, userId: string, clientId: string) {
-	const [connection] = await getDb(binding)
+async function readConnection(db: Database, userId: string, clientId: string) {
+	const [connection] = await db
 		.select()
 		.from(anafConnection)
 		.where(connectionFor(userId, clientId))
@@ -253,7 +253,7 @@ async function readConnection(binding: D1Database, userId: string, clientId: str
 }
 
 async function renewConnection(
-	db: ReturnType<typeof getDb>,
+	db: Database,
 	userId: string,
 	config: RefreshConfig,
 	lease: string,

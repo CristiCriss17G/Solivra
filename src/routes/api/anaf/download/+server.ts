@@ -11,6 +11,7 @@ import {
 } from '#lib/server/anaf/client.js';
 import { getAnafContext } from '#lib/server/anaf/config.js';
 import { createAnafRequest } from '#lib/server/anaf/storage.js';
+import { getDb } from '#lib/server/db/index.js';
 
 import type { RequestHandler } from './$types';
 
@@ -27,7 +28,7 @@ export async function POST({ locals, request }: Parameters<RequestHandler>[0]) {
 
 	try {
 		const body = await createAnafRequest(
-			env.DB,
+			getDb(env.DB),
 			userId,
 			config
 		)((token) => downloadMessage(token, config.environment, id));

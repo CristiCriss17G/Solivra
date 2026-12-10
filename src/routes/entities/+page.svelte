@@ -157,9 +157,8 @@
 								</p>{/if}
 						</Card.Content>
 						<Card.Footer class="flex-wrap gap-2 border-t">
-							<Button
-								href={resolve(`/invoices?cif=${entity.cif}&environment=${entity.environment}`)}
-								variant="outline">{m.home_open_invoices()}</Button
+							<Button href={resolve(`/invoices?entity=${entity.id}`)} variant="outline"
+								>{m.home_open_invoices()}</Button
 							>
 							{#if data.canManageUsers && data.environment === entity.environment}
 								<form method="post" action="?/sync" use:enhance={submit}>
