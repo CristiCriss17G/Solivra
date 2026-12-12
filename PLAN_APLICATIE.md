@@ -61,7 +61,7 @@ După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului pr
 
 - **API cu OAuth.** Aplicațiile externe autorizate de Solivra pot lista și filtra facturi și consulta detaliile lor. Definim permisiunea de citire și cum se acordă și se revocă accesul pentru fiecare integrare. Autorizarea este emisă pentru acces la Solivra, separat de conexiunile OAuth folosite de Solivra către ANAF.
 - **Server MCP.** Un agent autorizat poate căuta facturi și consulta detalii prin instrumente de citire. MCP și API folosesc aceleași reguli de acces și aceeași logică de consultare. Pentru prima versiune a integrărilor, propunerea este să expunem arhiva acceptată și să păstrăm revizuirea în aplicație.
-- **PDF pentru tipărire.** Din detaliile facturii se poate genera și descărca un PDF lizibil, cu părțile, pozițiile, totalurile, moneda și diacriticele documentului. ZIP-ul original rămâne disponibil în arhivă.
+- **PDF pentru tipărire.** Utilizatorii aprobați pot descărca un PDF A4 din detaliile unei facturi de revizuit sau arhivate. Solivra folosește XML-ul din ZIP-ul original, cu părțile, pozițiile, moneda și totalurile declarate. Tabelul își repetă antetul pe paginile următoare. ZIP-ul original rămâne disponibil separat.
 
 ## Ordinea de implementare
 

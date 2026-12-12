@@ -1,7 +1,11 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
-import { collectInvoiceArchive, parseInvoiceArchive } from './invoice-archive.js';
+import {
+	collectInvoiceArchive,
+	parseInvoiceArchive,
+	readInvoiceForPrint
+} from './invoice-archive.js';
 
 const invoice = `<?xml version="1.0" encoding="UTF-8"?>
 <doc:Invoice xmlns:doc="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
@@ -75,10 +79,43 @@ describe('UBL invoice archive', () => {
 		const archive = zipSync({
 			'credit.xml': strToU8(creditNote.replace('</doc:CreditNote>', `${line}</doc:CreditNote>`))
 		});
-		expect(parseInvoiceArchive(archive).document.items).toMatchObject([
+		const document = readInvoiceForPrint(archive);
+		expect(document.creditNote).toBe(true);
+		expect(document.items).toMatchObject([
 			{ lineId: '006', netAmount: '-100.40', position: 1, quantity: '-2.000' },
 			{ lineId: '006', netAmount: '-100.40', position: 2, quantity: '-2.000' }
 		]);
+	});
+
+	it('keeps printed amounts in the invoice currency and reads the original fiscal ID', () => {
+		const detailed = invoice
+			.replace(
+				'<a:LegalMonetaryTotal>',
+				`
+				<a:TaxTotal><b:TaxAmount currencyID="EUR">4.60</b:TaxAmount></a:TaxTotal>
+				<a:TaxTotal><b:TaxAmount currencyID="RON">23.00</b:TaxAmount></a:TaxTotal>
+				<a:LegalMonetaryTotal><b:TaxExclusiveAmount currencyID="RON">100.40</b:TaxExclusiveAmount>
+			`
+			)
+			.replace(
+				'<a:PartyName><b:Name>Nume comercial',
+				`
+				<a:PostalAddress><b:CityName>Iași</b:CityName></a:PostalAddress>
+				<a:PartyName><b:Name>Nume comercial
+			`
+			);
+		const document = readInvoiceForPrint(zipSync({ 'invoice.xml': strToU8(detailed) }));
+		expect(document.supplier).toEqual({
+			address: ['Iași'],
+			name: 'Emitent & Fii',
+			taxIds: 'RO001234'
+		});
+		expect(document.totals).toEqual({
+			net: '100.40',
+			payable: '12.00',
+			tax: '23.00',
+			withTax: '123.40'
+		});
 	});
 
 	it('uses the XML digest independent of ZIP order or compression', () => {

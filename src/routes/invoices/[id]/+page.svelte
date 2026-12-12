@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import FileDownIcon from '@lucide/svelte/icons/file-down';
 
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -67,12 +68,23 @@
 		</Card.Content>
 		<Card.Footer class="flex flex-wrap justify-between gap-2">
 			<p class="text-sm font-medium">{m.invoice_total()} {invoice.total} {invoice.currency}</p>
-			<Button
-				href={resolve('/api/anaf/invoices/[id]/archive', { id: invoice.id })}
-				data-sveltekit-reload
-				variant="outline"
-				size="sm">{m.anaf_download()}</Button
-			>
+			<div class="flex w-full flex-wrap gap-2 sm:w-auto">
+				<Button
+					href={resolve('/api/anaf/invoices/[id]/pdf', { id: invoice.id })}
+					data-sveltekit-reload
+					variant="outline"
+					class="flex-1 sm:flex-none"
+				>
+					<FileDownIcon data-icon="inline-start" />
+					{m.invoice_pdf_download()}
+				</Button>
+				<Button
+					href={resolve('/api/anaf/invoices/[id]/archive', { id: invoice.id })}
+					data-sveltekit-reload
+					variant="outline"
+					class="flex-1 sm:flex-none">{m.anaf_download()}</Button
+				>
+			</div>
 		</Card.Footer>
 	</Card.Root>
 
