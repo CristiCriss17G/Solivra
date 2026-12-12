@@ -10,6 +10,7 @@ import {
 } from '#lib/server/anaf/client.js';
 import { getAnafConfig, getAnafContext } from '#lib/server/anaf/config.js';
 import { findEntityId, listEntities, registerEntity } from '#lib/server/anaf/entities.js';
+import { beginEntityDeletion, purgeEntity } from '#lib/server/anaf/entity-deletion.js';
 import { beginAuthorization } from '#lib/server/anaf/storage.js';
 import { startEntitySync } from '#lib/server/anaf/sync.js';
 import { isAdmin } from '#lib/server/auth/access.js';
@@ -67,6 +68,19 @@ export const actions = {
 			if (error instanceof AnafApiError) return fail(error.status, { issue: error.reason });
 			throw error;
 		}
+	},
+	remove: async ({ locals, request }) => {
+		if (!isAdmin(locals.user)) error(403);
+		const id = z.uuidv7().safeParse((await request.formData()).get('id')).data;
+		if (!id) return fail(404, { issue: 'missing' } as const);
+		const db = getDb(env.DB);
+		const status = await beginEntityDeletion(db, locals.user, id);
+		if (status === 'forbidden') error(403);
+		if (status !== 'started') return fail(status === 'missing' ? 404 : 409, { issue: status });
+		waitUntil(
+			purgeEntity(db, env.FILES, id).catch(() => console.warn('Entity deletion will retry'))
+		);
+		return { status: 'deleting' } as const;
 	},
 	sync: async ({ locals, request }) => {
 		const { config } = requireAdminConnection(locals);

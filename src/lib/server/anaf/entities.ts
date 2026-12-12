@@ -1,4 +1,4 @@
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 
 import type { AnafEntityRegistration } from '../db/anaf.schema.js';
@@ -17,7 +17,13 @@ export async function findEntityId(binding: D1Database, { cif, environment }: En
 	const [row] = await getDb(binding)
 		.select({ id: anafEntity.id })
 		.from(anafEntity)
-		.where(and(eq(anafEntity.cif, cif), eq(anafEntity.environment, environment)))
+		.where(
+			and(
+				eq(anafEntity.cif, cif),
+				eq(anafEntity.environment, environment),
+				isNull(anafEntity.deletingAt)
+			)
+		)
 		.limit(1);
 	return row?.id;
 }
@@ -29,6 +35,7 @@ export async function listEntities(binding: D1Database, viewer: App.Locals['user
 			address: anafEntity.address,
 			cif: anafEntity.cif,
 			connectionUserId: anafEntity.connectionUserId,
+			deletingAt: anafEntity.deletingAt,
 			environment: anafEntity.environment,
 			id: anafEntity.id,
 			lastScannedAt: anafEntity.lastScannedAt,
@@ -41,6 +48,7 @@ export async function listEntities(binding: D1Database, viewer: App.Locals['user
 		})
 		.from(anafEntity)
 		.leftJoin(anafEntityPendingInvoice, eq(anafEntity.id, anafEntityPendingInvoice.entityId))
+		.where(isAdmin(viewer) ? undefined : isNull(anafEntity.deletingAt))
 		.groupBy(anafEntity.id)
 		.orderBy(anafEntity.name, anafEntity.environment);
 	const now = Date.now();
@@ -62,6 +70,7 @@ export function listEntityOptions(binding: D1Database, viewer: App.Locals['user'
 			name: anafEntity.name
 		})
 		.from(anafEntity)
+		.where(isNull(anafEntity.deletingAt))
 		.orderBy(anafEntity.name, anafEntity.environment, anafEntity.id);
 }
 

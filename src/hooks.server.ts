@@ -12,6 +12,7 @@ import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { initializeAdmin, isApproved } from '#lib/server/auth/access.js';
 import { getRuntimeAuth } from '#lib/server/auth/index.js';
+import { approveInvitedAccount } from '#lib/server/auth/invitations.js';
 import { rejectCrossOriginForm, withoutMachineCookies } from '#lib/server/auth/oauth-protocol.js';
 import logger from '#lib/server/observability/logger.js';
 
@@ -34,7 +35,8 @@ async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 		});
 		if (session) {
 			event.locals.session = session.session;
-			event.locals.user = await initializeAdmin(env.DB, session.user, INITIAL_ADMIN_EMAIL);
+			const account = await initializeAdmin(env.DB, session.user, INITIAL_ADMIN_EMAIL);
+			event.locals.user = await approveInvitedAccount(env.DB, account);
 		}
 	}
 

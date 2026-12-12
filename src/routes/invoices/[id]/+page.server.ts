@@ -68,14 +68,22 @@ function invoiceFilters(url: URL) {
 	const search = new URLSearchParams();
 	const entity = invoiceId.safeParse(url.searchParams.get('entity')).data;
 	const direction = z.enum(['received', 'sent']).safeParse(url.searchParams.get('direction')).data;
+	const month = url.searchParams.get('month');
+	const year = url.searchParams.get('year');
 	if (entity) search.set('entity', entity);
 	if (direction) search.set('direction', direction);
+	if (month && /^(0[1-9]|1[0-2])$/.test(month)) search.set('month', month);
+	if (year && /^[1-9]\d{3}$/.test(year)) search.set('year', year);
 	return search;
 }
 
 function invoiceListUrl(url: URL, result: 'archive' | 'expired' | 'rejected' | 'review') {
 	const search = invoiceFilters(url);
 	if (result === 'archive') search.set('view', 'archive');
+	else {
+		search.delete('month');
+		search.delete('year');
+	}
 	if (result === 'rejected' || result === 'expired') search.set('status', result);
 	return search.size ? `${resolve('/invoices')}?${search}` : resolve('/invoices');
 }

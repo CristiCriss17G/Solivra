@@ -34,8 +34,8 @@
 			<Card.Title>{m.invoice_number({ number: preview.document.number })}</Card.Title>
 			<Card.Description>
 				{preview.direction === 'received' ? m.invoice_received() : m.invoice_sent()} · CUI {preview.cif}
-				·
-				{preview.environment === 'prod' ? m.anaf_environment_prod() : m.anaf_environment_test()}
+				{#if preview.environment === 'test'}
+					· {m.anaf_environment_test()}{/if}
 			</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-5">

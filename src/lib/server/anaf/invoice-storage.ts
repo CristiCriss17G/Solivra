@@ -1,10 +1,11 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 
 import type { Database } from '../db/database.js';
 import type { parseInvoiceArchive } from './invoice-archive.js';
 
 import { isApproved } from '../auth/approval.js';
+import { anafEntity } from '../db/entity.schema.js';
 import { invoice, invoiceItem, invoiceReceipt } from '../db/invoice.schema.js';
 import { pushInvoiceEvent } from '../db/push.schema.js';
 
@@ -17,7 +18,9 @@ export type InvoiceSource = Pick<Invoice, 'cif' | 'environment' | 'messageId' | 
 type Invoice = typeof invoice.$inferSelect;
 type InvoiceFilters = Partial<Pick<Invoice, 'cif' | 'direction' | 'environment'>> & {
 	entityId?: string;
+	month?: string;
 	view: 'archive' | 'review';
+	year?: string;
 };
 type InvoiceItems = ReturnType<typeof parseInvoiceArchive>['document']['items'];
 
@@ -59,7 +62,7 @@ export async function getImportedInvoice(db: Database, viewer: App.Locals['user'
 	const [record] = await db
 		.select(summary)
 		.from(invoice)
-		.where(and(eq(invoice.id, id), visibleInvoice()))
+		.where(and(eq(invoice.id, id), visibleInvoice(db)))
 		.limit(1);
 	if (!record) return;
 	const items = record.itemCount === null ? [] : await getInvoiceItems(db, id);
@@ -76,7 +79,7 @@ export async function getSavedArchive(db: Database, viewer: App.Locals['user'], 
 			messageId: invoice.messageId
 		})
 		.from(invoice)
-		.where(and(eq(invoice.id, id), visibleInvoice()))
+		.where(and(eq(invoice.id, id), visibleInvoice(db)))
 		.limit(1);
 	return record;
 }
@@ -97,23 +100,35 @@ export async function importedMessageIds(db: Database, entityId: string, ids: st
 export function listImportedInvoices(
 	db: Database,
 	viewer: App.Locals['user'],
-	{ cif, direction, entityId, environment, view }: InvoiceFilters
+	{ cif, direction, entityId, environment, month, view, year }: InvoiceFilters
 ) {
 	if (!isApproved(viewer)) return [];
+	const start = year && `${year}-${month ?? '01'}-01`;
+	const end = year && `${year}-${month ?? '12'}-31`;
 	return db
 		.select(summary)
 		.from(invoice)
 		.where(
 			and(
-				isNotNull(invoice.entityId),
+				liveInvoiceEntity(db),
 				view === 'archive' ? isNotNull(invoice.acceptedAt) : pendingInvoice(Date.now()),
 				cif ? eq(invoice.cif, cif) : undefined,
 				direction ? eq(invoice.direction, direction) : undefined,
 				entityId ? eq(invoice.entityId, entityId) : undefined,
-				environment ? eq(invoice.environment, environment) : undefined
+				environment ? eq(invoice.environment, environment) : undefined,
+				start ? gte(invoice.issueDate, start) : undefined,
+				end ? lte(invoice.issueDate, end) : undefined,
+				!year && month ? sql`substr(${invoice.issueDate}, 6, 2) = ${month}` : undefined
 			)
 		)
 		.orderBy(desc(invoice.issueDate), invoice.id);
+}
+
+export function liveInvoiceEntity(db: Pick<Database, 'select'>) {
+	return inArray(
+		invoice.entityId,
+		db.select({ id: anafEntity.id }).from(anafEntity).where(isNull(anafEntity.deletingAt))
+	);
 }
 
 export function pendingInvoice(now: number) {
@@ -190,7 +205,7 @@ export async function saveInvoiceItems(
 	const update = db
 		.update(invoice)
 		.set({ itemCount: items.length })
-		.where(and(eq(invoice.id, id), isNull(invoice.itemCount), visibleInvoice()));
+		.where(and(eq(invoice.id, id), isNull(invoice.itemCount), visibleInvoice(db)));
 	const inserts = itemInserts(db, id, items);
 	await db.batch([update, ...inserts]);
 }
@@ -220,9 +235,6 @@ function itemInserts(db: Database, id: string, items: InvoiceItems) {
 	);
 }
 
-function visibleInvoice() {
-	return and(
-		isNotNull(invoice.entityId),
-		or(isNotNull(invoice.acceptedAt), pendingInvoice(Date.now()))
-	);
+function visibleInvoice(db: Database) {
+	return and(liveInvoiceEntity(db), or(isNotNull(invoice.acceptedAt), pendingInvoice(Date.now())));
 }

@@ -23,7 +23,6 @@
 	let pending = $state(false);
 	let canQuery = $derived(connection.status === 'connected' || connection.status === 'refreshable');
 	const account = resolve('/account');
-	const environmentText = { prod: m.anaf_environment_prod, test: m.anaf_environment_test };
 	const statusText = {
 		connected: m.anaf_connected,
 		disconnected: m.anaf_disconnected,
@@ -77,8 +76,8 @@
 	</Card.Header>
 	{#if connection.status !== 'unconfigured'}
 		<Card.Content class="flex flex-col gap-4">
-			{#if connection.environment}
-				<p class="text-sm font-medium">{environmentText[connection.environment]()}</p>
+			{#if connection.environment === 'test'}
+				<p class="text-sm font-medium">{m.anaf_environment_test()}</p>
 			{/if}
 			{#if connection.callback && connection.callback !== 'connected' && !result}
 				<p role="status" class="text-sm">{callbackText[connection.callback]()}</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
@@ -183,7 +184,31 @@
 				{/if}
 			</Card.Content>
 		</Card.Root>
-		{#if data.canAccessApp && !data.oauthQuery}<PushPreferences publicKey={data.pushKey} />{/if}
+		{#if data.canAccessApp && !data.oauthQuery}
+			<PushPreferences publicKey={data.pushKey} />
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>{m.invoice_email_title()}</Card.Title>
+					<Card.Description>{m.invoice_email_description()}</Card.Description>
+				</Card.Header>
+				<Card.Content class="grid gap-3">
+					<p class="text-sm text-muted-foreground">
+						{data.emailNotifications ? m.invoice_email_active() : m.invoice_email_inactive()}
+					</p>
+					{#if form?.emailNotificationsSaved}
+						<p role="status" class="text-sm text-primary">{m.invoice_email_saved()}</p>
+					{:else if form?.emailNotificationsError}
+						<p role="alert" class="text-sm text-destructive">{m.invoice_email_failed()}</p>
+					{/if}
+					<form method="post" action="?/emailNotifications" use:enhance>
+						<input type="hidden" name="enabled" value={data.emailNotifications ? 'off' : 'on'} />
+						<Button type="submit" variant={data.emailNotifications ? 'outline' : 'default'}>
+							{data.emailNotifications ? m.invoice_email_disable() : m.invoice_email_enable()}
+						</Button>
+					</form>
+				</Card.Content>
+			</Card.Root>
+		{/if}
 	</div>
 	{#if data.canManageUsers}
 		<AnafConnection connection={data.anaf} result={form?.anafResult} />

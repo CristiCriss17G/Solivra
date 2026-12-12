@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 
 import { signedOAuthQuery } from '#lib/auth/oauth.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import {
 	AnafApiError,
 	anafDownloadFailure,
@@ -29,6 +30,7 @@ import {
 } from '#lib/server/anaf/storage.js';
 import { isAdmin, isApproved } from '#lib/server/auth/access.js';
 import { getDb } from '#lib/server/db/index.js';
+import { hasInvoiceEmail, setInvoiceEmail } from '#lib/server/email/invoice-notifications.js';
 import { getPushConfig } from '#lib/server/push/runtime-config.js';
 
 import type { Actions, PageServerLoad } from './$types';
@@ -54,6 +56,7 @@ export async function load({ locals, setHeaders, url }: Parameters<PageServerLoa
 			environment: config?.environment,
 			status
 		},
+		emailNotifications: await hasInvoiceEmail(getDb(env.DB), user),
 		google: Boolean(auth.options.socialProviders?.google),
 		linkError: url.searchParams.has('error'),
 		oauthQuery: auth ? signedOAuthQuery(url.searchParams) : undefined,
@@ -68,6 +71,14 @@ export const actions = {
 		const { config, sessionId } = requireAnafContext(locals);
 		const state = await beginAuthorization(getDb(env.DB), sessionId, config.clientId);
 		redirect(303, createAuthorizeUrl(config, state), { external: ['https://logincert.anaf.ro'] });
+	},
+	emailNotifications: async ({ locals, request }) => {
+		if (!isApproved(locals.user)) error(403);
+		const enabled = z.enum(['on', 'off']).safeParse((await request.formData()).get('enabled')).data;
+		if (!enabled) return fail(400, { emailNotificationsError: true });
+		const saved = await setInvoiceEmail(getDb(env.DB), locals.user, enabled === 'on', getLocale());
+		if (!saved) return fail(403, { emailNotificationsError: true });
+		return { emailNotificationsSaved: true };
 	},
 	importAnafBatch: async ({ locals, request }) => {
 		const context = requireAnafContext(locals);

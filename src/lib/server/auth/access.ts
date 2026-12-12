@@ -1,8 +1,8 @@
-import { and, eq, exists, isNotNull, isNull, ne, notExists, or } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, isNull, ne, notExists, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 
 import { getDb } from '#lib/server/db/index.js';
-import { user } from '#lib/server/db/schema.js';
+import { accountInvitation, user } from '#lib/server/db/schema.js';
 
 import { isAdmin } from './approval.js';
 
@@ -41,19 +41,23 @@ export async function changeAccountAccess(
 		revoke: { fields: { approvedAt: null }, when: isNotNull(user.approvedAt) }
 	};
 	const { fields, when } = transitions[change];
-	const [updated] = await db
-		.update(user)
-		.set(fields)
-		.where(
-			and(
-				eq(user.id, accountId),
-				ne(user.id, actorId),
-				when,
-				or(isNull(user.banned), eq(user.banned, false)),
-				exists(authorized)
-			)
-		)
-		.returning({ id: user.id });
+	const target = and(
+		eq(user.id, accountId),
+		ne(user.id, actorId),
+		when,
+		or(isNull(user.banned), eq(user.banned, false)),
+		exists(authorized)
+	);
+	const update = db.update(user).set(fields).where(target).returning({ id: user.id });
+	if (change === 'approve' || change === 'revoke') {
+		const email = db.select({ email: user.email }).from(user).where(target);
+		const [, [updated]] = await db.batch([
+			db.delete(accountInvitation).where(inArray(accountInvitation.email, email)),
+			update
+		]);
+		return Boolean(updated);
+	}
+	const [updated] = await update;
 	return Boolean(updated);
 }
 

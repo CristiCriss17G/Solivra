@@ -15,8 +15,12 @@
 
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
-	let syncRunning = $derived(data.entities.some((entity) => entity.running));
-	const environmentText = { prod: m.anaf_environment_prod, test: m.anaf_environment_test };
+	let syncRunning = $derived(
+		data.entities.some(
+			(entity) =>
+				entity.running || (entity.deletingAt !== null && Date.now() - entity.deletingAt < 25_000)
+		)
+	);
 	const issues = {
 		already_exists: m.entity_exists,
 		archive_limit: m.invoice_archive_limit,
@@ -45,7 +49,8 @@
 	);
 	const status = $derived(form?.status ?? data.callback);
 	const feedback = $derived(
-		form?.issue ?? (status === 'added' || status === 'started' ? undefined : status)
+		form?.issue ??
+			(status === 'added' || status === 'started' || status === 'deleting' ? undefined : status)
 	);
 
 	function message(reason: string) {
@@ -122,6 +127,9 @@
 
 	{#if feedback}<p role="alert" class="text-sm text-destructive">{message(feedback)}</p>
 	{:else if status === 'added'}<p role="status" class="text-sm text-primary">{m.entity_added()}</p>
+	{:else if status === 'deleting'}<p role="status" class="text-sm text-primary">
+			{m.entity_delete_started()}
+		</p>
 	{:else if status === 'started'}<p role="status" class="text-sm text-primary">
 			{m.entity_sync_started()}
 		</p>{/if}
@@ -134,7 +142,8 @@
 						<Card.Header>
 							<Card.Title class="wrap-anywhere">{entity.name}</Card.Title>
 							<Card.Description
-								>CUI {entity.cif} · {environmentText[entity.environment]()}</Card.Description
+								>CUI {entity.cif}{#if entity.environment === 'test'}
+									· {m.anaf_environment_test()}{/if}</Card.Description
 							>
 						</Card.Header>
 						<Card.Content class="grid gap-1 wrap-anywhere">
@@ -142,7 +151,10 @@
 							{#if entity.registrationNumber}<p class="text-muted-foreground">
 									{entity.registrationNumber}
 								</p>{/if}
-							{#if entity.running}<p role="status" class="text-primary">
+							{#if entity.deletingAt !== null}<p role="status" class="text-primary">
+									{m.entity_delete_pending()}
+								</p>
+							{:else if entity.running}<p role="status" class="text-primary">
 									{m.entity_sync_running()}
 								</p>
 							{:else if entity.syncError}<p class="text-destructive">{message(entity.syncError)}</p>
@@ -157,20 +169,45 @@
 								</p>{/if}
 						</Card.Content>
 						<Card.Footer class="flex-wrap gap-2 border-t">
-							<Button href={resolve(`/invoices?entity=${entity.id}`)} variant="outline"
-								>{m.home_open_invoices()}</Button
-							>
-							{#if data.canManageUsers && data.environment === entity.environment}
-								<form method="post" action="?/sync" use:enhance={submit}>
-									<input type="hidden" name="id" value={entity.id} />
-									<Button type="submit" disabled={submitting || entity.running}>
-										<RotateCw data-icon="inline-start" aria-hidden="true" />
-										{entity.inProgress ? m.entity_continue_sync() : m.anaf_sync_run()}
-									</Button>
-								</form>
-								{#if entity.ownsConnection && (entity.syncError === 'token_rejected' || entity.syncError === 'forbidden')}
-									<Button href={resolve('/account')} variant="outline">{m.anaf_reconnect()}</Button>
+							{#if entity.deletingAt === null}
+								<Button href={resolve(`/invoices?entity=${entity.id}`)} variant="outline"
+									>{m.home_open_invoices()}</Button
+								>
+								{#if data.canManageUsers && data.environment === entity.environment}
+									<form method="post" action="?/sync" use:enhance={submit}>
+										<input type="hidden" name="id" value={entity.id} />
+										<Button type="submit" disabled={submitting || entity.running}>
+											<RotateCw data-icon="inline-start" aria-hidden="true" />
+											{entity.inProgress ? m.entity_continue_sync() : m.anaf_sync_run()}
+										</Button>
+									</form>
+									{#if entity.ownsConnection && (entity.syncError === 'token_rejected' || entity.syncError === 'forbidden')}
+										<Button href={resolve('/account')} variant="outline"
+											>{m.anaf_reconnect()}</Button
+										>
+									{/if}
 								{/if}
+							{/if}
+							{#if data.canManageUsers && !entity.running}
+								<details class="w-full">
+									<summary class="w-fit cursor-pointer py-2 text-sm font-medium text-destructive">
+										{entity.deletingAt === null ? m.entity_delete() : m.entity_delete_retry()}
+									</summary>
+									<form
+										method="post"
+										action="?/remove"
+										use:enhance={submit}
+										class="grid justify-items-start gap-3 pt-1"
+									>
+										<p class="max-w-prose text-sm text-muted-foreground">
+											{m.entity_delete_description({ name: entity.name })}
+										</p>
+										<input type="hidden" name="id" value={entity.id} />
+										<Button type="submit" disabled={submitting} variant="destructive"
+											>{m.entity_delete_confirm()}</Button
+										>
+									</form>
+								</details>
 							{/if}
 						</Card.Footer>
 					</Card.Root>

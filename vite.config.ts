@@ -14,7 +14,7 @@ import { paraglideConfig } from './paraglide.config.js';
 
 export default defineConfig(({ command, isPreview, mode }) => {
 	const testing = process.env.VITEST === 'true';
-	const anafDev = mode === 'anaf-dev';
+	const anafDev = mode === 'anaf-dev' && command === 'serve' && !isPreview;
 	return {
 		devtools: testing ? false : { apply: 'serve', clientAuth: true },
 		// Playwright supplies test bindings without reading the developer's dotenv files.
@@ -41,8 +41,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
 					: adapter({
 							persistState: { path: process.env.SOLIVRA_STATE_DIR ?? '.wrangler/state' },
 							remoteBindings:
-								!isPreview &&
-								!['anaf-dev', 'email-preview', 'local-dev', 'production', 'test'].includes(mode)
+								!isPreview && !['anaf-dev', 'email-preview', 'production', 'test'].includes(mode)
 						}),
 				compilerOptions: {
 					experimental: { async: true },

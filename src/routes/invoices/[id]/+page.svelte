@@ -55,9 +55,8 @@
 				>{invoice.direction === 'received' ? m.invoice_received() : m.invoice_sent()}</Card.Title
 			>
 			<Card.Description
-				>{invoice.issueDate} · CUI {invoice.cif} · {invoice.environment === 'prod'
-					? m.anaf_environment_prod()
-					: m.anaf_environment_test()}</Card.Description
+				>{invoice.issueDate} · CUI {invoice.cif}{#if invoice.environment === 'test'}
+					· {m.anaf_environment_test()}{/if}</Card.Description
 			>
 		</Card.Header>
 		<Card.Content>

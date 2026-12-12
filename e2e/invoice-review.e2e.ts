@@ -28,7 +28,18 @@ test('filters by company, exports the saved invoice as PDF and keeps the first d
 	const reject = uuidv7();
 	const concurrent = uuidv7();
 	const expired = uuidv7();
-	const fixtures = [keep, reject, concurrent, expired];
+	const acceptBulk = [uuidv7(), uuidv7()];
+	const rejectBulk = [uuidv7(), uuidv7()];
+	const pendingDeletion = uuidv7();
+	const fixtures = [
+		keep,
+		reject,
+		concurrent,
+		expired,
+		...acceptBulk,
+		...rejectBulk,
+		pendingDeletion
+	];
 	const key = `${keep}.zip`;
 	const pdfUrl = `/api/anaf/invoices/${keep}/pdf`;
 	const archive = testInfo.outputPath(key);
@@ -100,6 +111,13 @@ test('filters by company, exports the saved invoice as PDF and keeps the first d
 		await expect(company).toHaveValue(north.id);
 		await expect(member.getByText('Factură ATN 042')).toBeVisible();
 		await expect(member.getByText('Factură ATN 043')).toHaveCount(0);
+		await member.getByLabel('Luna emiterii').selectOption('11');
+		await member.getByLabel('Anul emiterii').fill('2026');
+		await member.getByRole('button', { name: 'Filtrează' }).click();
+		await expect(member.getByText('Factură ATN 042')).toHaveCount(0);
+		await member.getByLabel('Luna emiterii').selectOption('12');
+		await member.getByRole('button', { name: 'Filtrează' }).click();
+		await expect(member.getByText('Factură ATN 042')).toBeVisible();
 
 		await member.goto(`/invoices/${reject}?entity=${north.id}`);
 		await expect(member.getByRole('button', { name: 'Confirmă refuzul' })).toBeHidden();
@@ -108,6 +126,20 @@ test('filters by company, exports the saved invoice as PDF and keeps the first d
 		await expect(member.getByText(/Factura a fost refuzată/)).toBeVisible();
 		await expect(company).toHaveValue(north.id);
 		await expect(member.getByText('Factură ATN 043')).toHaveCount(0);
+		runSql(
+			[...acceptBulk, ...rejectBulk]
+				.map((id, index) => invoiceSql(id, north, `ATN B${index + 1}`))
+				.join('; ')
+		);
+		await member.reload();
+		await member.getByRole('checkbox', { name: 'Selectează factura ATN B1' }).check();
+		await member.getByRole('checkbox', { name: 'Selectează factura ATN B2' }).check();
+		await member.getByRole('button', { name: 'Acceptă selecția' }).click();
+		await expect(member.getByText('Facturi acceptate: 2.')).toBeVisible();
+		await member.getByRole('checkbox', { name: 'Selectează toate facturile afișate' }).check();
+		await member.getByRole('button', { name: 'Refuză selecția' }).click();
+		await member.getByRole('button', { name: 'Confirmă refuzul' }).click();
+		await expect(member.getByText('Facturi refuzate: 2.')).toBeVisible();
 
 		const decisionOptions = {
 			form: {},
@@ -128,6 +160,22 @@ test('filters by company, exports the saved invoice as PDF and keeps the first d
 		await page.screenshot({ path: testInfo.outputPath('invoice-archive-desktop.png') });
 		runSql(`update invoice set accepted_at = null, expires_at = 0 where id = '${keep}'`);
 		expect((await member.request.get(pdfUrl)).status()).toBe(404);
+		runSql(invoiceSql(pendingDeletion, north, 'ATN PENDING'));
+		expect(
+			(
+				await member.request.post('/entities?/remove', {
+					form: { id: north.id },
+					headers: { origin: baseURL ?? 'http://localhost:4173' }
+				})
+			).status()
+		).toBe(403);
+		await page.goto('/entities');
+		const entity = page.getByRole('listitem').filter({ hasText: north.name });
+		await entity.getByText('Șterge entitatea', { exact: true }).click();
+		await entity.getByRole('button', { name: 'Șterge definitiv' }).click();
+		await expect(entity).toHaveCount(0);
+		expect((await member.request.get(`/invoices/${pendingDeletion}`)).status()).toBe(404);
+		expect((await member.request.get(`/invoices/${acceptBulk[0]}`)).status()).toBe(404);
 	} finally {
 		runSql(
 			[

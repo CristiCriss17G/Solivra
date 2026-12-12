@@ -30,12 +30,16 @@ type Scan = { from: number; page: number; to: number };
 
 export async function runScheduledSync(db: Database, files: R2Bucket, config: AnafSyncConfig) {
 	const now = Date.now();
+	let entities = 0;
+	let entitiesWithImports = 0;
+	let imported = 0;
 	const candidates = await db
 		.select({ id: anafEntity.id })
 		.from(anafEntity)
 		.where(
 			and(
 				eq(anafEntity.environment, config.environment),
+				isNull(anafEntity.deletingAt),
 				exists(approvedOwner(db, config.clientId)),
 				availableLease(now),
 				scanDue(now)
@@ -47,12 +51,16 @@ export async function runScheduledSync(db: Database, files: R2Bucket, config: An
 		if (Date.now() >= now + automaticCycleBudget) break;
 		const result = await startEntitySync(db, files, id, config, { automatic: true });
 		if (result.status !== 'started') continue;
-		const failure = await result.completion;
+		entities++;
+		const { failure, imported: count } = await result.completion;
+		imported += count;
+		if (count) entitiesWithImports++;
 		if (failure === 'rate_limit' || failure === 'unavailable') {
 			console.warn('ANAF sync paused until the next scheduled run', { reason: failure });
 			break;
 		}
 	}
+	return { entities, entitiesWithImports, imported };
 }
 
 export async function startEntitySync(
@@ -65,7 +73,11 @@ export async function startEntitySync(
 	const started = Date.now();
 	const budget = automatic ? automaticRunBudget : runBudget;
 	const runId = uuidv7();
-	const scope = and(eq(anafEntity.id, id), eq(anafEntity.environment, config.environment));
+	const scope = and(
+		eq(anafEntity.id, id),
+		eq(anafEntity.environment, config.environment),
+		isNull(anafEntity.deletingAt)
+	);
 	const [entity] = await db
 		.update(anafEntity)
 		.set({ runId, runUntil: started + budget + leaseMargin, syncError: null })
@@ -155,6 +167,7 @@ async function processPending(
 		pending.map((entry) => entry.messageId)
 	);
 	let failure;
+	let importedCount = 0;
 	for (const entry of pending) {
 		if (Date.now() >= until) break;
 		const id = entry.messageId;
@@ -164,10 +177,11 @@ async function processPending(
 		);
 		try {
 			if (!imported.has(id)) {
-				await importVerifiedInvoice(db, files, scope, request, id, entry.direction, {
+				const saved = await importVerifiedInvoice(db, files, scope, request, id, entry.direction, {
 					notify: entry.notify,
 					timeout: remaining(until)
 				});
+				if (saved) importedCount++;
 			}
 			await db.delete(anafEntityPendingInvoice).where(item);
 		} catch (error) {
@@ -183,11 +197,11 @@ async function processPending(
 				reason === 'rate_limit' ||
 				reason === 'unavailable'
 			) {
-				return { failure: reason, hadWork: true };
+				return { failure: reason, hadWork: true, importedCount };
 			}
 		}
 	}
-	return { failure, hadWork: pending.length > 0 };
+	return { failure, hadWork: pending.length > 0, importedCount };
 }
 
 function remaining(until: number) {
@@ -273,6 +287,7 @@ async function sync(
 ) {
 	const active = and(eq(anafEntity.id, entity.id), eq(anafEntity.runId, runId));
 	let syncError = null;
+	let imported = 0;
 	try {
 		if (!entity.connectionUserId) throw new AnafApiError('token_rejected');
 		const scope = {
@@ -290,7 +305,14 @@ async function sync(
 			});
 		}
 		while (Date.now() < until) {
-			const { failure, hadWork } = await processPending(db, files, scope, request, until);
+			const { failure, hadWork, importedCount } = await processPending(
+				db,
+				files,
+				scope,
+				request,
+				until
+			);
+			imported += importedCount;
 			if (failure) syncError = failure;
 			if (failure || !hadWork) break;
 		}
@@ -299,5 +321,5 @@ async function sync(
 	} finally {
 		await db.update(anafEntity).set({ runUntil: null, syncError }).where(active);
 	}
-	return syncError;
+	return { failure: syncError, imported };
 }

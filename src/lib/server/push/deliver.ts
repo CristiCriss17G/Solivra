@@ -1,11 +1,15 @@
-import { and, count, eq, exists, gt, isNotNull, isNull, lt, lte, max, or } from 'drizzle-orm';
+import { and, eq, exists, isNotNull, isNull, lt, lte, or } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 
 import type { Database } from '../db/database.js';
 import type { PushConfig } from './config.js';
 
+import {
+	invoiceCount,
+	newestInvoiceEvent,
+	pendingInvoiceEventCount
+} from '../anaf/invoice-notifications.js';
 import { user } from '../db/auth.generated.js';
-import { invoice } from '../db/invoice.schema.js';
 import { pushInvoiceEvent, pushSubscription } from '../db/push.schema.js';
 import { sendWebPush } from './send.js';
 
@@ -14,9 +18,7 @@ const deliveryBudget = 60_000;
 const eventRetention = 7 * 86_400_000;
 
 export async function deliverInvoicePush(db: Database, config: PushConfig) {
-	const [{ newest }] = await db
-		.select({ newest: max(pushInvoiceEvent.sequence) })
-		.from(pushInvoiceEvent);
+	const newest = await newestInvoiceEvent(db);
 	if (newest === null) return;
 
 	const started = Date.now();
@@ -60,18 +62,7 @@ async function deliverDevice(
 	);
 	let delivered = false;
 	try {
-		const [{ total }] = await db
-			.select({ total: count() })
-			.from(pushInvoiceEvent)
-			.innerJoin(invoice, eq(invoice.id, pushInvoiceEvent.invoiceId))
-			.where(
-				and(
-					gt(pushInvoiceEvent.sequence, device.lastEvent),
-					lte(pushInvoiceEvent.sequence, newest),
-					isNull(invoice.acceptedAt),
-					gt(invoice.expiresAt, Date.now())
-				)
-			);
+		const total = await pendingInvoiceEventCount(db, device.lastEvent, newest);
 		if (total === 0) {
 			delivered = true;
 			return;
@@ -118,12 +109,4 @@ function dueDevices(db: Database, newest: number, now: number) {
 		or(isNull(pushSubscription.leaseUntil), lte(pushSubscription.leaseUntil, now)),
 		exists(approved)
 	);
-}
-
-function invoiceCount(total: number, locale: 'en' | 'ro') {
-	if (locale === 'en')
-		return total === 1 ? '1 new invoice to review' : `${total} new invoices to review`;
-	if (total === 1) return 'O factură nouă de revizuit';
-	const separator = total % 100 >= 20 || total % 100 === 0 ? ' de ' : ' ';
-	return `${total}${separator}facturi noi de revizuit`;
 }

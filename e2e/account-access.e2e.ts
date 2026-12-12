@@ -25,7 +25,10 @@ test('requires approval and applies access changes to existing sessions', async 
 		await admin.setViewportSize({ height: 844, width: 390 });
 		await admin.goto('/users');
 		await expect(admin.locator('#svelte-announcer')).toBeAttached();
-		const account = admin.getByRole('listitem').filter({ hasText: email });
+		const account = admin
+			.getByRole('list', { name: 'Utilizatori' })
+			.getByRole('listitem')
+			.filter({ hasText: email });
 		await expect(account).toBeVisible();
 		expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			390
@@ -34,6 +37,11 @@ test('requires approval and applies access changes to existing sessions', async 
 		await expect(account.getByText('Acces aprobat', { exact: false })).toBeVisible();
 		await member.getByRole('button', { name: 'Verifică aprobarea' }).click();
 		await expect(member.getByRole('button', { name: 'Adaugă o cheie de acces' })).toBeVisible();
+		await member.getByRole('button', { name: 'Activează e-mailurile' }).click();
+		await expect(member.getByRole('button', { name: 'Dezactivează e-mailurile' })).toBeVisible();
+		await member.reload();
+		await member.getByRole('button', { name: 'Dezactivează e-mailurile' }).click();
+		await expect(member.getByRole('button', { name: 'Activează e-mailurile' })).toBeVisible();
 		await member.setViewportSize({ height: 844, width: 390 });
 		await member.goto('/invoices');
 		await expect(member.locator('#svelte-announcer')).toBeAttached();
@@ -52,6 +60,14 @@ test('requires approval and applies access changes to existing sessions', async 
 		});
 		expect(addEntity.status()).toBe(403);
 		expect((await member.request.get('/users')).status()).toBe(403);
+		expect(
+			(
+				await member.request.post('/users?/invite', {
+					form: { email: 'uninvited@example.com' },
+					headers: { origin: baseURL ?? 'http://localhost:4173' }
+				})
+			).status()
+		).toBe(403);
 		expect((await member.request.get('/api/auth/admin/list-users')).status()).toBe(404);
 
 		await account.getByRole('button', { name: 'Fă administrator' }).click();
@@ -62,6 +78,18 @@ test('requires approval and applies access changes to existing sessions', async 
 		await expect(account.getByRole('button', { name: 'Aprobă accesul' })).toBeVisible();
 		expect((await member.request.get('/api/account/profile')).status()).toBe(403);
 		expect((await member.request.get('/users', { maxRedirects: 0 })).status()).toBe(303);
+
+		await admin.locator('#invite-email').fill(email);
+		await admin.getByRole('button', { name: 'Trimite invitația' }).click();
+		await expect(admin.getByText('Invitația a fost trimisă.')).toBeVisible();
+		await expect(admin.getByRole('heading', { name: 'Invitații în așteptare' })).toBeVisible();
+		expect((await member.request.get('/invoices')).status()).toBe(200);
+		expect((await member.request.get('/users')).status()).toBe(403);
+		await admin.reload();
+		await expect(admin.getByRole('heading', { name: 'Invitații în așteptare' })).toHaveCount(0);
+		await account.getByRole('button', { name: 'Retrage accesul' }).click();
+		await expect(account.getByRole('button', { name: 'Aprobă accesul' })).toBeVisible();
+		expect((await member.request.get('/api/account/profile')).status()).toBe(403);
 	} finally {
 		await memberContext.close();
 	}

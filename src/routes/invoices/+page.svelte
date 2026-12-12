@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
@@ -6,14 +7,47 @@
 
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { formatInvoiceDate } from '#lib/invoices/dates.js';
 	import * as m from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	import type { PageProps } from './$types';
 
 	import InvoiceParties from './InvoiceParties.svelte';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	let selected = $state<string[]>([]);
+	let submitting = $state(false);
+	let confirmingRejection = $state(false);
+	const selectedIds = $derived(new Set(selected));
+	const selectedCount = $derived(
+		data.invoices.filter((invoice) => selectedIds.has(invoice.id)).length
+	);
+	const allSelected = $derived(data.invoices.length > 0 && selectedCount === data.invoices.length);
+	const months = $derived.by(() => {
+		const format = new Intl.DateTimeFormat(getLocale(), { month: 'long', timeZone: 'UTC' });
+		return Array.from({ length: 12 }, (_, month) => ({
+			label: format.format(Date.UTC(2020, month)),
+			value: String(month + 1).padStart(2, '0')
+		}));
+	});
+
+	function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+		if (submitting) return cancel();
+		submitting = true;
+		return async ({ result, update }) => {
+			try {
+				await update();
+				if (result.type === 'success') {
+					selected = [];
+					confirmingRejection = false;
+				}
+			} finally {
+				submitting = false;
+			}
+		};
+	}
 	const feedback = {
 		existing: m.invoice_existing,
 		expired: m.invoice_expired,
@@ -29,7 +63,14 @@
 		return search.toString();
 	});
 	const filterSuffix = $derived(filters ? `?${filters}` : '');
-	const archiveSuffix = $derived(filters ? `?view=archive&${filters}` : '?view=archive');
+	const archiveSuffix = $derived.by(() => {
+		const search = new SvelteURLSearchParams(filters);
+		search.set('view', 'archive');
+		if (data.month) search.set('month', data.month);
+		if (data.year) search.set('year', data.year);
+		return `?${search}`;
+	});
+	const detailSuffix = $derived(data.view === 'archive' ? archiveSuffix : filterSuffix);
 </script>
 
 {#snippet chevron()}
@@ -61,7 +102,7 @@
 	<form
 		method="get"
 		action={resolve('/invoices')}
-		class="grid max-w-3xl gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end sm:gap-4"
+		class="grid max-w-3xl gap-3 sm:grid-cols-2 sm:items-end sm:gap-4"
 	>
 		{#if data.view === 'archive'}<input type="hidden" name="view" value="archive" />{/if}
 		<div class="grid min-w-0 gap-2">
@@ -96,18 +137,54 @@
 				{@render chevron()}
 			</div>
 		</div>
-		<Button type="submit"
+		{#if data.view === 'archive'}
+			<div class="grid min-w-0 gap-2">
+				<label class="text-sm font-medium" for="invoice-month">{m.invoice_month()}</label>
+				<div class="relative">
+					<select id="invoice-month" name="month" class={selectClass} value={data.month ?? ''}>
+						<option value="">{m.invoice_all_months()}</option>
+						{#each months as month (month.value)}
+							<option value={month.value}>{month.label}</option>
+						{/each}
+					</select>
+					{@render chevron()}
+				</div>
+			</div>
+			<div class="grid min-w-0 gap-2">
+				<label class="text-sm font-medium" for="invoice-year">{m.invoice_year()}</label>
+				<Input
+					id="invoice-year"
+					name="year"
+					type="number"
+					min={1000}
+					max={9999}
+					value={data.year}
+					placeholder={m.invoice_all_years()}
+				/>
+			</div>
+		{/if}
+		<Button type="submit" class="sm:col-span-2 sm:justify-self-start"
 			><ListFilter data-icon="inline-start" aria-hidden="true" />{m.invoice_filter()}</Button
 		>
 	</form>
 	{#if data.status}<p role="status" class="text-sm">{feedback[data.status]()}</p>{/if}
+	{#if form?.decision}
+		<p role="status" class="text-sm">
+			{form.decision === 'accepted'
+				? m.invoice_bulk_accepted({ count: form.changed })
+				: m.invoice_bulk_rejected({ count: form.changed })}
+			{#if form.skipped}{m.invoice_bulk_skipped({ count: form.skipped })}{/if}
+		</p>
+	{:else if form?.invalidSelection}
+		<p role="alert" class="text-sm text-destructive">{m.invoice_bulk_select_first()}</p>
+	{/if}
 	{#if data.invalidFilter}
 		<p role="status" class="text-sm text-destructive">{m.invoice_company_invalid()}</p>
 	{:else if data.invoices.length === 0}
 		<Card.Root>
 			<Card.Content>
 				<p role="status" class="text-muted-foreground">
-					{#if data.entityId || data.direction}
+					{#if data.entityId || data.direction || data.month || data.year}
 						{m.invoice_none()}
 					{:else if data.view === 'archive'}
 						{m.invoice_archive_empty()}
@@ -118,11 +195,79 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
+		{#if data.view === 'review'}
+			<form
+				id="invoice-bulk"
+				method="post"
+				action={`?/review${filters ? `&${filters}` : ''}`}
+				use:enhance={submit}
+				class="grid gap-3 rounded-xl border bg-card p-4 sm:flex sm:flex-wrap sm:items-center"
+			>
+				<label class="flex min-h-11 items-center gap-2 text-sm font-medium">
+					<input
+						type="checkbox"
+						class="size-4 accent-primary"
+						checked={allSelected}
+						indeterminate={selectedCount > 0 && !allSelected}
+						disabled={submitting}
+						onchange={() => {
+							selected = allSelected ? [] : data.invoices.map((invoice) => invoice.id);
+							confirmingRejection = false;
+						}}
+					/>
+					{m.invoice_bulk_select_all()}
+				</label>
+				<p class="text-sm text-muted-foreground" aria-live="polite">
+					{m.invoice_bulk_selected({ count: selectedCount })}
+				</p>
+				<div class="flex flex-wrap gap-2 sm:ms-auto">
+					<Button
+						type="submit"
+						name="decision"
+						value="accepted"
+						disabled={submitting || !selectedCount}>{m.invoice_bulk_accept()}</Button
+					>
+					<Button
+						type="button"
+						variant="outline"
+						aria-expanded={confirmingRejection}
+						disabled={submitting || !selectedCount}
+						onclick={() => (confirmingRejection = !confirmingRejection)}
+						>{m.invoice_bulk_reject()}</Button
+					>
+				</div>
+				{#if confirmingRejection && selectedCount}
+					<div class="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-3">
+						<p class="text-sm">{m.invoice_bulk_confirm({ count: selectedCount })}</p>
+						<Button
+							type="submit"
+							variant="destructive"
+							name="decision"
+							value="rejected"
+							disabled={submitting}>{m.invoice_reject_confirm()}</Button
+						>
+					</div>
+				{/if}
+			</form>
+		{/if}
 		<ul class="grid gap-4">
 			{#each data.invoices as invoice (invoice.id)}
 				<li>
 					<Card.Root>
 						<Card.Header>
+							{#if data.view === 'review'}
+								<label class="flex min-h-10 items-center gap-2 text-sm text-muted-foreground">
+									<input
+										type="checkbox"
+										form="invoice-bulk"
+										name="id"
+										value={invoice.id}
+										bind:group={selected}
+										class="size-4 accent-primary"
+									/>
+									{m.invoice_bulk_select_invoice({ number: invoice.number })}
+								</label>
+							{/if}
 							<Card.Title class="wrap-anywhere"
 								>{m.invoice_number({ number: invoice.number })}</Card.Title
 							>
@@ -133,10 +278,8 @@
 										: m.invoice_sent()}</strong
 								>
 								·
-								{invoice.issueDate} · CUI {invoice.cif} ·
-								{invoice.environment === 'prod'
-									? m.anaf_environment_prod()
-									: m.anaf_environment_test()}
+								{invoice.issueDate} · CUI {invoice.cif}{#if invoice.environment === 'test'}
+									· {m.anaf_environment_test()}{/if}
 							</Card.Description>
 							{#if invoice.expiresAt !== null}
 								<p class="text-sm text-muted-foreground">
@@ -158,7 +301,7 @@
 								>
 							</p>
 							<div class="flex flex-wrap gap-2">
-								<Button href={resolve('/invoices/[id]', { id: invoice.id }) + filterSuffix}
+								<Button href={resolve('/invoices/[id]', { id: invoice.id }) + detailSuffix}
 									>{m.invoice_details()}</Button
 								>
 								<Button

@@ -10,6 +10,7 @@ export const anafEntity = sqliteTable(
 		connectionUserId: text('connection_user_id').references(() => anafConnection.userId, {
 			onDelete: 'set null'
 		}),
+		deletingAt: integer('deleting_at'),
 		environment: text('environment', { enum: ['prod', 'test'] }).notNull(),
 		id: text('id').primaryKey(),
 		initialScanComplete: integer('initial_scan_complete', { mode: 'boolean' })
