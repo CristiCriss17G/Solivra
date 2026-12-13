@@ -11,47 +11,31 @@ export const d1 = {
 };
 
 function getProductionBindings() {
-	const {
-		ANAF_CLIENT_ID,
-		EMAIL_FROM_ADDRESS,
-		GOOGLE_CLIENT_ID,
-		INITIAL_ADMIN_EMAIL,
-		ORIGIN,
-		PUBLIC_TURNSTILE_SITE_KEY,
-		PUBLIC_VAPID_KEY,
-		VAPID_SUBJECT
-	} = process.env;
+	const ORIGIN = 'https://solivra.cnmkstudio.ro';
+	const staticEnv = {
+		ANAF_CLIENT_ID: bindings.text('2671443a556b916e729d251cafce8af16c1f151312921e6b'),
+		ANAF_ENV: bindings.text('prod'),
+		ANAF_REDIRECT_URI: bindings.text(`${ORIGIN}/api/anaf/callback`),
+		EMAIL_FROM_ADDRESS: bindings.text('solivra@notify.cnmkstudio.ro'),
+		GOOGLE_CLIENT_ID: bindings.text(
+			'789689838163-ov66n59vqedv2aafhd0dbi1nl9tgpnui.apps.googleusercontent.com'
+		),
+		INITIAL_ADMIN_EMAIL: bindings.text('iordachescu2001@gmail.com'),
+		ORIGIN: bindings.text(ORIGIN),
+		PUBLIC_TURNSTILE_SITE_KEY: bindings.text('0x4AAAAAAGesnTMddF_-klxK'),
+		PUBLIC_VAPID_KEY: bindings.text(
+			'BBnX3zwlnAngNfBFhQyoFdukZUEhXyP3QdGvYa3wTXpmr0xqlDc_OP6rc-AFiyKS4zQph28pOk4cF5hcurTLxpo'
+		),
+		VAPID_SUBJECT: bindings.text('mailto:solivra@notify.cnmkstudio.ro')
+	};
 
 	return {
-		...(ORIGIN && { ORIGIN: bindings.text(ORIGIN) }),
-		...(EMAIL_FROM_ADDRESS && {
-			EMAIL_FROM_ADDRESS: bindings.text(EMAIL_FROM_ADDRESS)
-		}),
-		...(INITIAL_ADMIN_EMAIL && {
-			INITIAL_ADMIN_EMAIL: bindings.text(INITIAL_ADMIN_EMAIL)
-		}),
-		ANAF_ENV: bindings.text('prod'),
-		...(ANAF_CLIENT_ID &&
-			ORIGIN && {
-				ANAF_CLIENT_ID: bindings.text(ANAF_CLIENT_ID),
-				ANAF_CLIENT_SECRET: bindings.secret(),
-				ANAF_REDIRECT_URI: bindings.text(`${ORIGIN}/api/anaf/callback`),
-				ANAF_TOKEN_ENCRYPTION_KEY: bindings.secret()
-			}),
-		...(GOOGLE_CLIENT_ID && {
-			GOOGLE_CLIENT_ID: bindings.text(GOOGLE_CLIENT_ID),
-			GOOGLE_CLIENT_SECRET: bindings.secret()
-		}),
-		...(PUBLIC_TURNSTILE_SITE_KEY && {
-			PUBLIC_TURNSTILE_SITE_KEY: bindings.text(PUBLIC_TURNSTILE_SITE_KEY),
-			TURNSTILE_SECRET: bindings.secret()
-		}),
-		...(PUBLIC_VAPID_KEY &&
-			VAPID_SUBJECT && {
-				PUBLIC_VAPID_KEY: bindings.text(PUBLIC_VAPID_KEY),
-				VAPID_PRIVATE_KEY: bindings.secret(),
-				VAPID_SUBJECT: bindings.text(VAPID_SUBJECT)
-			})
+		...staticEnv,
+		ANAF_CLIENT_SECRET: bindings.secret(),
+		ANAF_TOKEN_ENCRYPTION_KEY: bindings.secret(),
+		GOOGLE_CLIENT_SECRET: bindings.secret(),
+		TURNSTILE_SECRET: bindings.secret(),
+		VAPID_PRIVATE_KEY: bindings.secret()
 	};
 }
 
