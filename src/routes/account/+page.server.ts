@@ -39,7 +39,8 @@ const callbackStatus = z.enum(['connected', 'cancelled', 'failed', 'invalid']);
 const batchSelection = z.array(anafDownloadId).min(1).max(invoiceBatchLimit);
 
 export async function load({ locals, setHeaders, url }: Parameters<PageServerLoad>[0]) {
-	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
+	// Native form posts need Origin for CSRF checks. Withhold the referrer on redirects to ANAF.
+	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'same-origin' });
 
 	const { auth, user } = locals;
 	const config = user && isAdmin(user) ? getAnafConfig() : undefined;

@@ -40,7 +40,10 @@ test('requires approval and applies access changes to existing sessions', async 
 		await member.getByRole('button', { name: 'Activează e-mailurile' }).click();
 		await expect(member.getByRole('button', { name: 'Dezactivează e-mailurile' })).toBeVisible();
 		await member.reload();
-		await member.getByRole('button', { name: 'Dezactivează e-mailurile' }).click();
+		// Exercise the native POST used by account forms before hydration and by ANAF reconnect.
+		await member.locator('form[action="?/emailNotifications"]').evaluate((form) => {
+			(form as HTMLFormElement).submit();
+		});
 		await expect(member.getByRole('button', { name: 'Activează e-mailurile' })).toBeVisible();
 		await member.setViewportSize({ height: 844, width: 390 });
 		await member.goto('/invoices');
