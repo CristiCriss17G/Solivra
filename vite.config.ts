@@ -1,3 +1,5 @@
+import type { Plugin } from 'vite';
+
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { addWorkerExports } from '@oselvar/sveltekit-add-worker-exports';
 import { email } from '@svelte-plugin/email/vite';
@@ -8,9 +10,34 @@ import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import configureCloudflare from './cloudflare.config.ts';
 import { paraglideConfig } from './paraglide.config.js';
+
+const localWorkerEnv: Plugin = {
+	apply: (_config, { command, isPreview, mode }) =>
+		command === 'serve' && !isPreview && mode !== 'test',
+	config: {
+		handler(config, { mode }) {
+			// Adapter v10 supplies the Cloudflare defaults through process.env.
+			// Load local overrides first so SvelteKit and the binding proxy see them.
+			if (config.envDir === false) return;
+			const envDir = resolve(config.root ?? process.cwd(), config.envDir ?? '.');
+			const env = loadEnv(mode, envDir, '');
+			const bindings = configureCloudflare({ isPreview: false, mode }).worker.env;
+			for (const [name, binding] of Object.entries(bindings)) {
+				if ((binding.type === 'text' || binding.type === 'secret') && env[name] !== undefined) {
+					process.env[name] ??= env[name];
+				}
+			}
+		},
+		order: 'pre'
+	},
+	name: 'solivra:local-worker-env'
+};
 
 export default defineConfig(({ command, isPreview, mode }) => {
 	const testing = process.env.VITEST === 'true';
@@ -24,6 +51,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
 			exclude: ['virtual:paraglide']
 		},
 		plugins: [
+			localWorkerEnv,
 			svelteDevtools(),
 			enhancedImages(),
 			tailwindcss(),
