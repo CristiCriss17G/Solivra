@@ -60,6 +60,17 @@ test('requires approval and applies access changes to existing sessions', async 
 		});
 		expect(addEntity.status()).toBe(403);
 		expect((await member.request.get('/users')).status()).toBe(403);
+		await member.goto('/integrations');
+		await expect(member.getByRole('heading', { name: 'Cum folosești API-ul' })).toBeVisible();
+		await expect(member.getByRole('button', { name: 'Creează un client API' })).toHaveCount(0);
+		expect(
+			(
+				await member.request.post('/integrations?/saveApi', {
+					form: { clientId: 'not-an-admin-client' },
+					headers: { origin: baseURL ?? 'http://localhost:4173' }
+				})
+			).status()
+		).toBe(403);
 		expect(
 			(
 				await member.request.post('/users?/invite', {

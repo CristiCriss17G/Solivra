@@ -4,7 +4,7 @@ import { cimd } from '@better-auth/cimd';
 import { mcp } from '@better-auth/mcp';
 import { jwt } from 'better-auth/plugins';
 
-import { mcpReadScope } from '#lib/auth/oauth.js';
+import { invoiceReadScope, mcpReadScope } from '#lib/auth/oauth.js';
 
 const metadataUrls = new Set([
 	'https://chatgpt.com/oauth/codex/client.json',
@@ -16,20 +16,28 @@ type FetchMetadata = CimdOptions['fetchClientMetadataResource'];
 
 export function createOAuthPlugins(origin: string, schemaOnly: boolean) {
 	const resource = mcpResource(origin);
+	const api = invoiceApiResource(origin);
 	const provider = mcp({
 		allowDynamicClientRegistration: true,
 		allowPublicClientPrelogin: true,
 		allowUnauthenticatedClientRegistration: true,
-		cachedResources: new Set([resource]),
-		clientRegistrationAllowedScopes: [mcpReadScope, 'offline_access'],
-		clientRegistrationDefaultScopes: [mcpReadScope],
+		cachedResources: new Set([api, resource]),
+		clientPrivileges: ({ user }) =>
+			user?.role === 'admin' && Boolean(user.approvedAt) && !user.banned,
+		clientRegistrationAllowedScopes: [invoiceReadScope, mcpReadScope, 'offline_access'],
+		clientRegistrationDefaultApplicationType: 'infer',
+		clientRegistrationDefaultScopes: [invoiceReadScope],
 		clientRegistrationRequirePKCE: true,
 		consentPage: '/oauth/consent',
-		grantTypes: ['authorization_code', 'refresh_token'],
+		grantTypes: ['authorization_code', 'client_credentials', 'refresh_token'],
 		loginPage: '/account',
 		rateLimit: { register: { max: 5, window: 60 } },
 		resource,
-		scopes: [mcpReadScope, 'offline_access']
+		resources: [
+			{ accessTokenTtl: 600, allowedScopes: [invoiceReadScope], identifier: api },
+			{ allowedScopes: [invoiceReadScope, mcpReadScope, 'offline_access'], identifier: resource }
+		],
+		scopes: [invoiceReadScope, mcpReadScope, 'offline_access']
 	});
 	if (schemaOnly) Reflect.deleteProperty(provider, 'init');
 
@@ -42,6 +50,10 @@ export function createOAuthPlugins(origin: string, schemaOnly: boolean) {
 			metadataProfile: 'mcp-2026-07-28'
 		})
 	] as const;
+}
+
+export function invoiceApiResource(origin: string) {
+	return new URL('/api/v1', origin).href;
 }
 
 export function mcpResource(origin: string) {

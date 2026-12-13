@@ -1,3 +1,4 @@
+export const invoiceReadScope = 'invoices:read';
 export const mcpReadScope = 'account:read';
 
 export function signedOAuthQuery(params: URLSearchParams) {

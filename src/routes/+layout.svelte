@@ -22,6 +22,7 @@
 		archive: m.invoice_archive,
 		entities: m.entities,
 		home: m.home,
+		integrations: m.integrations,
 		invoices: m.invoice_review,
 		users: m.users
 	};
@@ -29,6 +30,7 @@
 	function activeSection(route: null | string, archived: boolean): keyof typeof sectionTitles {
 		if (route === '/account') return 'account';
 		if (route === '/entities') return 'entities';
+		if (route === '/integrations') return 'integrations';
 		if (route?.startsWith('/invoices')) return archived ? 'archive' : 'invoices';
 		if (route === '/users') return 'users';
 		return 'home';

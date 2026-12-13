@@ -25,7 +25,12 @@ async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 	if (routeId === '/api/auth/[...auth]') {
 		return resolve({ ...event, request: withoutMachineCookies(event.request) });
 	}
-	if (routeId === '/mcp' || routeId === '/.well-known/[...metadata]') return resolve(event);
+	if (
+		routeId === '/mcp' ||
+		routeId === '/.well-known/[...metadata]' ||
+		routeId?.startsWith('/api/v1/')
+	)
+		return resolve(event);
 
 	// Better Auth endpoints manage their own sessions. Anonymous page requests skip the lookup.
 	if (getSessionCookie(event.request, { cookiePrefix: authCookiePrefix })) {
@@ -51,7 +56,12 @@ async function handleBetterAuth({ event, resolve }: Parameters<Handle>[0]) {
 			status: 303
 		});
 	}
-	return resolve(event);
+	const response = await resolve(event);
+	if (routeId !== '/integrations') return response;
+	const headers = new Headers(response.headers);
+	headers.set('cache-control', 'private, no-store');
+	headers.set('referrer-policy', 'no-referrer');
+	return new Response(response.body, { headers, status: response.status });
 }
 
 function handleFormCsrf({ event, resolve }: Parameters<Handle>[0]) {

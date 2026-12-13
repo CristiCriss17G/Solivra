@@ -16,7 +16,7 @@ import { env, waitUntil } from 'cloudflare:workers';
 
 import { magicLinkAction } from '#lib/auth/constants.js';
 
-import { getDb } from '../db/index.js';
+import { getPrivateDb as getDb } from '../db/index.js';
 import * as schema from '../db/schema.js';
 import { sendMagicLink } from '../email/send.js';
 import { verifyTurnstile } from '../turnstile.js';

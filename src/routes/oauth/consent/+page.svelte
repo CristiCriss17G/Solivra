@@ -22,6 +22,8 @@
 			{#each data.scopes as scope (scope)}
 				{#if scope === 'account:read'}
 					<li>{m.oauth_consent_read()}</li>
+				{:else if scope === 'invoices:read'}
+					<li>{m.oauth_consent_invoices()}</li>
 				{:else if scope === 'offline_access'}
 					<li>{m.oauth_consent_offline()}</li>
 				{/if}

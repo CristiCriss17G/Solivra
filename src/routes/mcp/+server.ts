@@ -1,10 +1,14 @@
 import { requireMcpAuth } from '@better-auth/mcp';
 import { hostHeaderValidationResponse } from '@modelcontextprotocol/server';
+import { env } from 'cloudflare:workers';
 
-import { mcpReadScope } from '#lib/auth/oauth.js';
+import { invoiceReadScope, mcpReadScope } from '#lib/auth/oauth.js';
 import { getAccountProfile } from '#lib/server/account/profile.js';
 import { mcpResource } from '#lib/server/auth/oauth.js';
-import { createAccountMcpHandler } from '#lib/server/mcp/server.js';
+import { oauthClient } from '#lib/server/db/auth.generated.js';
+import { getPrivateDb } from '#lib/server/db/index.js';
+import { activeClient } from '#lib/server/integrations/access.js';
+import { createSolivraMcpHandler } from '#lib/server/mcp/server.js';
 
 import type { RequestHandler } from './$types';
 
@@ -20,22 +24,51 @@ async function handleMcp({ locals, request, url }: Parameters<RequestHandler>[0]
 		return new Response(null, { status: 403 });
 	}
 
+	const resource = mcpResource(origin.origin);
 	const response = await requireMcpAuth(
 		auth,
 		async (authorized, claims) => {
-			if (typeof claims.sub !== 'string' || !claims.sub) {
+			const clientId = claims.azp;
+			const userId = claims.sub;
+			if (
+				typeof clientId !== 'string' ||
+				typeof userId !== 'string' ||
+				!userId ||
+				userId === clientId ||
+				clientId !== claims.client_id
+			) {
 				return new Response(null, { status: 403 });
 			}
-			const profile = await getAccountProfile(claims.sub);
+			const db = getPrivateDb(env.DB);
+			const [client] = await db
+				.select({ id: oauthClient.clientId })
+				.from(oauthClient)
+				.where(activeClient(clientId))
+				.limit(1);
+			if (!client) return new Response(null, { status: 403 });
+			const profile = await getAccountProfile(userId);
 			if (!profile) return new Response(null, { status: 403 });
 
 			if (authorized.method !== 'POST') {
 				return new Response(null, { headers: { allow: 'POST' }, status: 405 });
 			}
 			// The SDK closes the per-request transport once a streamed result is consumed.
-			return createAccountMcpHandler(profile).fetch(authorized);
+			const scopes = typeof claims.scope === 'string' ? claims.scope.split(' ') : [];
+			return createSolivraMcpHandler({
+				db,
+				files: env.FILES,
+				principal: scopes.includes(invoiceReadScope)
+					? { clientId, kind: 'mcp', resource, userId }
+					: undefined,
+				profile: scopes.includes(mcpReadScope) ? profile : undefined
+			}).fetch(authorized);
 		},
-		{ requiredScopes: [mcpReadScope], resource: mcpResource(origin.origin) }
+		{
+			isScopeSatisfied: (required, scopes) =>
+				scopes.has(required) || (required === invoiceReadScope && scopes.has(mcpReadScope)),
+			requiredScopes: [invoiceReadScope],
+			resource
+		}
 	)(request);
 	const headers = new Headers(response.headers);
 	headers.set('cache-control', 'private, no-store');

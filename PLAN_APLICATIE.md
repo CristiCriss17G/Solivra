@@ -53,14 +53,14 @@ Folosim pluginul **Admin** din Better Auth pentru roluri și administrarea utili
 | Refuzată    | Ștergem documentul temporar și datele extrase din el.                                                                                                    |
 | Expirată    | Dacă trec cele 60 de zile fără o decizie, documentul temporar și datele extrase sunt șterse automat.                                                     |
 
-Termenul curge din momentul importului în Solivra. Pentru facturile comune existente, fără dată de import, termenul curge de la migrare. Folosim D1 pentru stări și datele extrase, iar R2 pentru documentele temporare și arhivate. Acceptarea și refuzul sunt decizii interne Solivra. Dacă doi utilizatori decid în același timp, se aplică prima decizie salvată și amândoi pot vedea rezultatul final.
+Termenul curge din momentul importului în Solivra. Folosim D1 pentru stări și datele extrase, iar R2 pentru documentele temporare și arhivate. Acceptarea și refuzul sunt decizii interne Solivra. Dacă doi utilizatori decid în același timp, se aplică prima decizie salvată și amândoi pot vedea rezultatul final.
 
 După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului procesat, suficient pentru a evita reimportul și o nouă notificare la următoarea sincronizare. Ștergerea fișierului poate fi reluată în caz de eroare, iar curățarea temporară protejează documentele acceptate.
 
 ## API, MCP și PDF
 
-- **API cu OAuth.** Aplicațiile externe autorizate de Solivra pot lista și filtra facturi și consulta detaliile lor. Definim permisiunea de citire și cum se acordă și se revocă accesul pentru fiecare integrare. Autorizarea este emisă pentru acces la Solivra, separat de conexiunile OAuth folosite de Solivra către ANAF.
-- **Server MCP.** Un agent autorizat poate căuta facturi și consulta detalii prin instrumente de citire. MCP și API folosesc aceleași reguli de acces și aceeași logică de consultare. Pentru prima versiune a integrărilor, propunerea este să expunem arhiva acceptată și să păstrăm revizuirea în aplicație.
+- **API cu OAuth.** Un administrator creează câte un client pentru fiecare aplicație externă și alege entitățile permise. Aplicația folosește OAuth Client Credentials și permisiunea `invoices:read` pentru a lista entități și facturi acceptate și pentru a citi pozițiile unei facturi. Solivra verifică permisiunile per entitate la fiecare cerere.
+- **Server MCP.** Utilizatorul se autentifică în Solivra și acordă consimțământul pentru citire. Un administrator alege entitățile permise pentru perechea client MCP și cont. Instrumentele citesc arhiva acceptată prin același serviciu ca API-ul. Pagina **Integrări** include ghidurile de conectare și formularele de administrare pentru ambele fluxuri.
 - **PDF pentru tipărire.** Utilizatorii aprobați pot descărca un PDF A4 din detaliile unei facturi de revizuit sau arhivate. Solivra folosește XML-ul din ZIP-ul original, cu părțile, pozițiile, moneda și totalurile declarate. Tabelul își repetă antetul pe paginile următoare. ZIP-ul original rămâne disponibil separat.
 
 ## Ordinea de implementare
@@ -75,4 +75,3 @@ După refuz sau expirare, păstrăm identificatorul tehnic minim al mesajului pr
 ## Decizii de confirmat înaintea etapelor relevante
 
 - În etapa 2, administratorii pot porni sincronizarea manuală. Dacă administratorul a cărui conexiune este asociată își pierde accesul la Solivra, sincronizarea se oprește, iar facturile deja importate rămân vizibile. Rămâne de definit preluarea conexiunii de către un alt administrator după verificarea accesului la acel CUI.
-- Ce stări de facturi expunem prin API și MCP și cum se acordă accesul fiecărei aplicații sau fiecărui agent.

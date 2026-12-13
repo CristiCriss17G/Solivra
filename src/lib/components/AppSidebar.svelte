@@ -5,6 +5,7 @@
 	import Building2 from '@lucide/svelte/icons/building-2';
 	import House from '@lucide/svelte/icons/house';
 	import KeyRound from '@lucide/svelte/icons/key-round';
+	import Plug from '@lucide/svelte/icons/plug';
 	import ReceiptText from '@lucide/svelte/icons/receipt-text';
 	import UsersRound from '@lucide/svelte/icons/users-round';
 
@@ -19,7 +20,7 @@
 	}: {
 		canAccessApp: boolean;
 		canManageUsers: boolean;
-		section: 'account' | 'archive' | 'entities' | 'home' | 'invoices' | 'users';
+		section: 'account' | 'archive' | 'entities' | 'home' | 'integrations' | 'invoices' | 'users';
 	} = $props();
 	const sidebar = Sidebar.useSidebar();
 	const links = $derived([
@@ -38,7 +39,13 @@
 						label: m.invoice_archive,
 						section: 'archive'
 					},
-					{ href: resolve('/entities'), icon: Building2, label: m.entities, section: 'entities' }
+					{ href: resolve('/entities'), icon: Building2, label: m.entities, section: 'entities' },
+					{
+						href: resolve('/integrations'),
+						icon: Plug,
+						label: m.integrations,
+						section: 'integrations'
+					}
 				]
 			: []),
 		{ href: resolve('/account'), icon: KeyRound, label: m.account, section: 'account' },
