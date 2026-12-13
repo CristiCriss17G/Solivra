@@ -96,7 +96,7 @@
 	"anaf_batch_select": "Select the invoice from message {id}",
 	"anaf_batch_selection": "{count} selected · up to {limit} per batch",
 	"anaf_batch_submit": "Import selected",
-	"anaf_cancelled": "You cancelled authorization with ANAF.",
+	"anaf_cancelled": "ANAF denied OAuth authorization (access_denied).",
 	"anaf_cif": "Tax identification number (CIF or CUI)",
 	"anaf_connect": "Connect ANAF",
 	"anaf_connected": "Your account is connected to ANAF.",

@@ -96,7 +96,7 @@
 	"anaf_batch_select": "Selectează factura din mesajul {id}",
 	"anaf_batch_selection": "Selecție {count} din {limit}",
 	"anaf_batch_submit": "Importă selecția",
-	"anaf_cancelled": "Ai anulat autorizarea la ANAF.",
+	"anaf_cancelled": "ANAF a refuzat autorizarea OAuth (access_denied).",
 	"anaf_cif": "CIF sau CUI",
 	"anaf_connect": "Conectează ANAF",
 	"anaf_connected": "Contul este conectat la ANAF.",
