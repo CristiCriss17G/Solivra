@@ -1,0 +1,29 @@
+{
+	"name": "@repo/oxc-config",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./oxfmt/base": "./oxfmt/base.ts",
+		"./oxfmt/svelte": "./oxfmt/svelte.ts",
+		"./oxfmt/tailwind": "./oxfmt/tailwind.ts",
+		"./oxlint/api": "./oxlint/api.ts",
+		"./oxlint/plugins": "./oxlint/plugins.ts",
+		"./oxlint/strict": "./oxlint/strict.ts",
+		"./oxlint/strict-config-file": "./oxlint/strict-config-file.ts",
+		"./oxlint/svelte": "./oxlint/svelte.ts"
+	},
+	"scripts": {
+		"format": "oxfmt",
+		"lint": "oxfmt --check && oxlint"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"eslint-plugin-perfectionist": "^5.14.0",
+		"eslint-plugin-svelte": "^3.24.1",
+		"eslint-plugin-turbo": "^2.11.16",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
+		"oxlint-tsgolint": "^7.0.2009"
+	}
+}

@@ -1,0 +1,4 @@
+@import 'tailwindcss' source('../');
+@import '@repo/tailwind-config/base.css';
+
+@source '../../../../packages/svelte-components/src/lib/components/ui';

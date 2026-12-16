@@ -1,0 +1,30 @@
+{
+	"$schema": "https://turborepo.dev/schema.json",
+	"ui": "tui",
+	"tasks": {
+		"transit": {
+			"dependsOn": ["^transit"]
+		},
+		"build": {
+			"dependsOn": ["^build", "transit"],
+			"inputs": ["$TURBO_DEFAULT$", ".env*"],
+			"env": ["PUBLIC_*", "VITE_*", "SOURCE_DATE_EPOCH"],
+			"outputs": [".cloudflare/output/**", ".svelte-kit/output/**"]
+		},
+		"lint": {
+			"dependsOn": ["transit"],
+			"cache": false
+		},
+		"format": {
+			"cache": false
+		},
+		"check-types": {
+			"dependsOn": ["transit"],
+			"cache": false
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true
+		}
+	}
+}

@@ -1,4 +1,4 @@
 bun format
-bun lint --fix
+bun run lint-fix
 
 git update-index --again
